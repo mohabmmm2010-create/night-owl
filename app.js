@@ -1,0 +1,133 @@
+const $ = (id) => document.getElementById(id);
+const todayKey = new Date().toISOString().slice(0,10);
+const store = {
+  read(){try{return JSON.parse(localStorage.getItem('nightowl-data'))||{tasks:[],sessions:[],daily:{}}}catch{return {tasks:[],sessions:[],daily:{}}}},
+  save(data){localStorage.setItem('nightowl-data',JSON.stringify(data))}
+};
+let data=store.read(), currentMinutes=25, remaining=1500, timer=null, running=false;
+const fmt = s => `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2300)}
+function navigate(view){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===view));document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===view));$('pageName').textContent=({overview:'Overview',focus:'Focus timer',rooms:'Study rooms',tasks:'My tasks',stats:'Statistics'})[view];$('sidebar').classList.remove('open');if(view==='tasks'||view==='overview')renderTasks();if(view==='stats')renderStats();window.scrollTo(0,0)}
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.view)));
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.go)));
+$('menuBtn').addEventListener('click',()=>$('sidebar').classList.toggle('open'));
+$('todayLabel').textContent=new Intl.DateTimeFormat('en',{weekday:'short',month:'short',day:'numeric'}).format(new Date()).toUpperCase();
+window.data=data;window.store=store;window.renderTasks=renderTasks;window.renderStats=renderStats;
+function renderTasks(){
+ const pending=data.tasks.filter(t=>!t.done), completed=data.tasks.filter(t=>t.done);
+ $('taskCount').innerHTML=`${completed.length}<span> / <i id="allTaskCount">${data.tasks.length}</i></span>`;
+ $('allTaskCount').textContent=data.tasks.length;
+ $('taskSummary').textContent=`${pending.length} remaining · ${completed.length} completed`;
+ const row=t=>`<div class="task-row ${t.done?'done':''}"><input class="task-check" type="checkbox" data-task="${t.id}" ${t.done?'checked':''}><div class="task-copy"><b>${escapeHtml(t.title)}</b><small>${escapeHtml(t.subject)} · ${t.done?'Completed':'To do'}</small></div></div>`;
+ $('overviewTasks').innerHTML=data.tasks.length?data.tasks.slice(0,4).map(row).join(''):'<div class="empty">No tasks yet. Add your first task.</div>';
+ $('allTasks').innerHTML=data.tasks.length?data.tasks.map(row).join(''):'<div class="empty">Your list is clear. Add something you want to accomplish.</div>';
+ document.querySelectorAll('[data-task]').forEach(c=>c.addEventListener('change',()=>{const t=data.tasks.find(x=>x.id===c.dataset.task);if(t){t.done=c.checked;store.save(data);window.NightOwlCloud?.updateTask(t);renderTasks();renderStats()}}));
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('taskForm').addEventListener('submit',e=>{e.preventDefault();const title=$('newTask').value.trim();if(!title)return;const task={id:crypto.randomUUID(),title,subject:$('taskSubject').value,done:false};data.tasks.unshift(task);store.save(data);$('newTask').value='';renderTasks();if(window.NightOwlCloud?.user){window.NightOwlCloud.saveTask(task).then(ok=>{if(ok)store.save(data)})}toast('Task added to your list ✦')});
+/* ---- Focus stopwatch (counts up) ---- */
+let elapsed=0,startedAt=0;
+const baseTitle=document.title;
+const clock=s=>s>=3600?`${Math.floor(s/3600)}:${String(Math.floor(s%3600/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`:`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+const secs=()=>Math.floor((elapsed+(running?Date.now()-startedAt:0))/1000);
+function updateTimer(){
+ const s=secs();
+ $('timerDisplay').textContent=clock(s);$('timerDisplay').classList.toggle('long',s>=3600);
+ $('previewTime').textContent=s>=3600?`${Math.floor(s/3600)}h ${Math.floor(s%3600/60)}m`:clock(s);
+ document.documentElement.style.setProperty('--p',(s%60)/60*100+'%');
+ document.title=running?`${clock(s)} · NightOwl`:baseTitle;
+}
+function setUi(){
+ $('startPause').textContent=running?'Pause':(elapsed?'Resume':'Start');
+ $('timerCaption').textContent=running?'FOCUSING':(elapsed?'PAUSED':'READY');
+}
+function pause(){if(running){elapsed+=Date.now()-startedAt;running=false}clearInterval(timer);timer=null;setUi();updateTimer()}
+function start(){running=true;startedAt=Date.now();timer=setInterval(updateTimer,250);setUi();updateTimer()}
+$('startPause').addEventListener('click',()=>running?pause():start());
+$('resetTimer').addEventListener('click',()=>{if(secs()>=60&&!confirm('Reset the stopwatch without saving this session?'))return;pause();elapsed=0;setUi();updateTimer()});
+$('finishTimer').addEventListener('click',()=>{
+ const s=secs();pause();elapsed=0;setUi();updateTimer();
+ const minutes=Math.min(240,Math.floor(s/60));
+ if(minutes<1){toast('Under a minute, nothing to save yet');return}
+ const session={date:todayKey,minutes,subject:$('subjectSelect').value,note:$('sessionNote').value};
+ data.sessions.push(session);store.save(data);
+ if(window.NightOwlCloud?.user)window.NightOwlCloud.saveSession(session);
+ toast(`Saved ${minutes} min of focus ✦`);renderStats();
+});
+window.addEventListener('beforeunload',e=>{if(secs()>0){e.preventDefault();e.returnValue=''}});
+function renderStats(){
+ const today=data.sessions.filter(s=>s.date===todayKey), total=data.sessions.reduce((n,s)=>n+s.minutes,0);
+ $('todayFocus').innerHTML=`${today.reduce((n,s)=>n+s.minutes,0)}<span> min</span>`;$('sessionCount').textContent=today.length;
+ $('totalFocus').innerHTML=`${total}<span> min</span>`;$('totalSessions').textContent=data.sessions.length;$('totalTasks').textContent=data.tasks.filter(t=>t.done).length;
+ const days=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));const key=d.toISOString().slice(0,10);return {key,label:d.toLocaleDateString('en',{weekday:'short'}),value:data.sessions.filter(s=>s.date===key).reduce((n,s)=>n+s.minutes,0)}});
+ const dset=new Set(data.sessions.map(s=>s.date));let streak=0;const sc=new Date();if(!dset.has(sc.toISOString().slice(0,10)))sc.setDate(sc.getDate()-1);while(dset.has(sc.toISOString().slice(0,10))){streak++;sc.setDate(sc.getDate()-1)}$('streakText').textContent=streak?`🔥 ${streak}-day streak`:'Start a streak today';
+ const max=Math.max(25,...days.map(d=>d.value));$('weekChart').innerHTML=days.map(d=>`<div class="bar-col"><b>${d.value||''}</b><div class="bar" style="height:${Math.max(3,d.value/max*100)}%"></div><small>${d.label}</small></div>`).join('');
+}
+$('createRoom').addEventListener('click',()=>{if(window.NightOwlCloud?.configured)window.NightOwlCloud.createRoom();else toast('Configure Supabase to create live rooms.')});
+document.querySelectorAll('.join-btn').forEach(b=>b.addEventListener('click',()=>{if(window.NightOwlCloud?.configured)toast('Sign in and select a live room to join.');else toast('Configure Supabase to join live rooms.')}));
+renderTasks();renderStats();updateTimer();
+/* ---- Sahar check: Yes = welcome, No = red screen + "get out" + back to home ---- */
+(()=>{
+ const overlay=$('saharOverlay'), out=$('getOut');
+ let busy=false;
+ const open=()=>{if(busy)return;overlay.hidden=false;$('saharYes').focus()};
+ const close=()=>{overlay.hidden=true};
+ function siren(){
+  try{
+   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+   const ctx=new AC(),osc=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime;
+   osc.type='sawtooth';osc.frequency.setValueAtTime(140,t);
+   osc.frequency.linearRampToValueAtTime(70,t+0.5);osc.frequency.linearRampToValueAtTime(140,t+1);osc.frequency.linearRampToValueAtTime(70,t+1.5);
+   gain.gain.setValueAtTime(0.0001,t);gain.gain.exponentialRampToValueAtTime(0.25,t+0.05);gain.gain.exponentialRampToValueAtTime(0.0001,t+1.7);
+   osc.connect(gain).connect(ctx.destination);osc.start(t);osc.stop(t+1.8);
+   osc.onended=()=>ctx.close();
+  }catch{}
+ }
+ function kickOut(){
+  busy=true;close();
+  window.NightOwlCloud?.leaveRoom?.();
+  out.classList.remove('leaving');out.hidden=false;document.body.classList.add('shake');
+  try{navigator.vibrate?.([200,100,200,100,400])}catch{}
+  siren();
+  setTimeout(()=>out.classList.add('leaving'),2700);
+  setTimeout(()=>{out.hidden=true;out.classList.remove('leaving');document.body.classList.remove('shake');navigate('overview');busy=false},3200);
+ }
+ $('saharBtn').addEventListener('click',open);
+ const sad=$('sadScreen'), rain=$('sadRain');
+ let sadTimer=null;
+ function closeSad(){clearTimeout(sadTimer);sad.classList.add('leaving');setTimeout(()=>{sad.hidden=true;sad.classList.remove('leaving');rain.innerHTML='';busy=false},900)}
+ function sadScreen(){
+  busy=true;close();
+  rain.innerHTML=Array.from({length:70},()=>`<i class="sad-drop" style="left:${Math.random()*100}%;animation-duration:${0.7+Math.random()*0.9}s;animation-delay:${-Math.random()*1.6}s;opacity:${0.25+Math.random()*0.6}"></i>`).join('');
+  sad.hidden=false;
+  try{navigator.vibrate?.(300)}catch{}
+  sadTimer=setTimeout(closeSad,7000);
+ }
+ sad.addEventListener('click',closeSad);
+ const PASS='10/20', passOverlay=$('passOverlay'), passInput=$('passInput');
+ const openPass=()=>{close();passInput.value='';passOverlay.hidden=false;setTimeout(()=>passInput.focus(),50)};
+ const closePass=()=>{passOverlay.hidden=true};
+ $('saharYes').addEventListener('click',openPass);
+ $('passForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const ok=passInput.value.trim()===PASS;
+  closePass();
+  if(ok)sadScreen();else kickOut();
+ });
+ $('saharNo').addEventListener('click',kickOut);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!overlay.hidden)close();if(!passOverlay.hidden)closePass()}});
+})();
+
+/* ---- Landing page ---- */
+(()=>{
+ const landing=$('landing'),KEY='nightowl-entered';
+ const enter=()=>{try{localStorage.setItem(KEY,'1')}catch{}landing.hidden=true;document.body.classList.remove('on-landing')};
+ const show=()=>{landing.hidden=false;landing.scrollTop=0;document.body.classList.add('on-landing')};
+ let entered=false;try{entered=!!localStorage.getItem(KEY)}catch{}
+ if(entered)landing.hidden=true;else document.body.classList.add('on-landing');
+ document.querySelectorAll('[data-enter]').forEach(b=>b.addEventListener('click',enter));
+ document.querySelector('.sidebar .brand').addEventListener('click',e=>{e.preventDefault();show()});
+ const els=landing.querySelectorAll('.reveal');
+ if('IntersectionObserver'in window){const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}}),{root:landing,threshold:.12});els.forEach(el=>io.observe(el))}
+ else els.forEach(el=>el.classList.add('in'));
+})();
