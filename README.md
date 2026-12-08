@@ -46,4 +46,4 @@ Then open `http://localhost:8000`.
 4. Share the link. Everyone who signs up sees the same rooms and chats live.
 
 ## Sahar button
-The "Sahar?" button in the top bar asks "Sahar?" with Yes / No. Yes shows a welcome. No flashes a red screen with "get outttttttttt !!" and sends the user back to the home page (Overview).
+The "Sahar?" button in the top bar asks "Sahar?" with Yes / No. Yes asks for a password; the right one shows the love screen, any other flashes a red screen. No flashes a red screen with "get outttttttttt !!" and sends the user back to the home page (Overview).

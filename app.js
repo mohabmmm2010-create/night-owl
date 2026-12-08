@@ -66,7 +66,7 @@ function renderStats(){
 $('createRoom').addEventListener('click',()=>{if(window.NightOwlCloud?.configured)window.NightOwlCloud.createRoom();else toast('Configure Supabase to create live rooms.')});
 document.querySelectorAll('.join-btn').forEach(b=>b.addEventListener('click',()=>{if(window.NightOwlCloud?.configured)toast('Sign in and select a live room to join.');else toast('Configure Supabase to join live rooms.')}));
 renderTasks();renderStats();updateTimer();
-/* ---- Sahar check: Yes = welcome, No = red screen + "get out" + back to home ---- */
+/* ---- Sahar check: Yes + right pass = love screen, wrong pass or No = red screen + "get out" + back to home ---- */
 (()=>{
  const overlay=$('saharOverlay'), out=$('getOut');
  let busy=false;
@@ -93,17 +93,34 @@ renderTasks();renderStats();updateTimer();
   setTimeout(()=>{out.hidden=true;out.classList.remove('leaving');document.body.classList.remove('shake');navigate('overview');busy=false},3200);
  }
  $('saharBtn').addEventListener('click',open);
- const sad=$('sadScreen'), rain=$('sadRain');
- let sadTimer=null;
- function closeSad(){clearTimeout(sadTimer);sad.classList.add('leaving');setTimeout(()=>{sad.hidden=true;sad.classList.remove('leaving');rain.innerHTML='';busy=false},900)}
- function sadScreen(){
-  busy=true;close();
-  rain.innerHTML=Array.from({length:70},()=>`<i class="sad-drop" style="left:${Math.random()*100}%;animation-duration:${0.7+Math.random()*0.9}s;animation-delay:${-Math.random()*1.6}s;opacity:${0.25+Math.random()*0.6}"></i>`).join('');
-  sad.hidden=false;
-  try{navigator.vibrate?.(300)}catch{}
-  sadTimer=setTimeout(closeSad,7000);
+ const love=$('loveScreen'), hearts=$('loveHearts'), burst=$('loveBurst');
+ let loveTimer=null;
+ const EMO=['❤️','💖','💗','💕','💘','💝'];
+ const rnd=(a,b)=>a+Math.random()*(b-a);
+ function heartbeat(){
+  try{
+   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+   const ctx=new AC(),t0=ctx.currentTime;
+   for(let i=0;i<4;i++)[0,0.22].forEach(off=>{
+    const o=ctx.createOscillator(),g=ctx.createGain(),t=t0+i*0.95+off;
+    o.type='sine';o.frequency.setValueAtTime(off?55:70,t);
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.5,t+0.03);g.gain.exponentialRampToValueAtTime(0.0001,t+0.2);
+    o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+0.25);
+   });
+   setTimeout(()=>ctx.close(),4500);
+  }catch{}
  }
- sad.addEventListener('click',closeSad);
+ function closeLove(){clearTimeout(loveTimer);love.classList.add('leaving');setTimeout(()=>{love.hidden=true;love.classList.remove('leaving');hearts.innerHTML='';burst.innerHTML='';busy=false},900)}
+ function loveScreen(){
+  busy=true;close();
+  hearts.innerHTML=Array.from({length:42},()=>`<i class="heart-float" style="left:${rnd(0,100)}%;font-size:${rnd(16,46)}px;animation-duration:${rnd(5,10)}s;animation-delay:${-rnd(0,8)}s;--sway:${rnd(-70,70)}px">${EMO[Math.floor(Math.random()*EMO.length)]}</i>`).join('');
+  burst.innerHTML=Array.from({length:26},(_,i)=>{const ang=i/26*Math.PI*2,r=rnd(140,320);return `<i class="heart-burst" style="--dx:${Math.cos(ang)*r}px;--dy:${Math.sin(ang)*r}px;animation-delay:${rnd(0,.25)}s">${EMO[i%EMO.length]}</i>`}).join('');
+  love.hidden=false;
+  try{navigator.vibrate?.([120,90,120,500,120,90,120])}catch{}
+  heartbeat();
+  loveTimer=setTimeout(closeLove,10000);
+ }
+ love.addEventListener('click',closeLove);
  const PASS='10/20', passOverlay=$('passOverlay'), passInput=$('passInput');
  const openPass=()=>{close();passInput.value='';passOverlay.hidden=false;setTimeout(()=>passInput.focus(),50)};
  const closePass=()=>{passOverlay.hidden=true};
@@ -112,7 +129,7 @@ renderTasks();renderStats();updateTimer();
   e.preventDefault();
   const ok=passInput.value.trim()===PASS;
   closePass();
-  if(ok)sadScreen();else kickOut();
+  if(ok)loveScreen();else kickOut();
  });
  $('saharNo').addEventListener('click',kickOut);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!overlay.hidden)close();if(!passOverlay.hidden)closePass()}});
