@@ -165,10 +165,20 @@
       <div class="sahar-actions"><button class="primary-btn" type="submit">Enter</button></div>
     </form>
   </div>
+  <div class="sahar-overlay" id="loveQOverlay" hidden>
+    <div class="lq-hearts" id="loveQHearts" aria-hidden="true"></div>
+    <div class="sahar-card love-q" id="loveQCard" role="dialog" aria-modal="true" aria-labelledby="loveQTitle">
+      <div class="lq-heart">❤️</div>
+      <p class="eyebrow lq-eyebrow">ONE LITTLE QUESTION</p>
+      <h2 id="loveQTitle">Do you love me ?</h2>
+      <p class="lq-hint" id="lqHint">Be honest 😌</p>
+      <div class="sahar-actions love-q-actions"><button class="primary-btn" id="loveYes" type="button">Yes ❤️</button><button class="secondary-btn" id="loveNo" type="button">No</button></div>
+    </div>
+  </div>
   <div class="love-screen" id="loveScreen" hidden role="status" aria-live="polite">
     <div class="love-hearts" id="loveHearts" aria-hidden="true"></div>
     <div class="love-burst" id="loveBurst" aria-hidden="true"></div>
-    <div class="love-content"><div class="love-heart">❤️</div><p class="love-text">i love u sahourty</p><small>tap anywhere to close</small></div>
+    <div class="love-content"><div class="love-heart">❤️</div><p class="love-text">i love you too <span class="e">❤️</span></p><small>tap anywhere to close</small></div>
   </div>
   <div class="get-out" id="getOut" hidden aria-live="assertive">
     <div class="get-out-text" data-text="get outttttttttt !!">get outttttttttt !!</div>

@@ -121,6 +121,40 @@ renderTasks();renderStats();updateTimer();
   loveTimer=setTimeout(closeLove,10000);
  }
  love.addEventListener('click',closeLove);
+ /* "Do you love me ?" — No runs away from the pointer and Yes keeps growing */
+ const qOverlay=$('loveQOverlay'),yesBtn=$('loveYes'),noBtn=$('loveNo');
+ let yesScale=1,px=-999,py=-999,dodges=0,lastTrail=0;
+ const qHearts=$('loveQHearts'),qCard=$('loveQCard'),hint=$('lqHint');
+ const HINTS=['Be honest 😌','Hehe, nice try 😏','The No button is shy 🙈','Just say yes 🥺','You can\'t catch it 😂','Yes is getting bigger… 👀','Resistance is futile ❤️','Okay okay, just click Yes 💖'];
+ const setHint=()=>{hint.textContent=HINTS[Math.min(dodges,HINTS.length-1)];hint.classList.remove('pop');void hint.offsetWidth;hint.classList.add('pop')};
+ function sparks(x,y,n,spread){for(let i=0;i<n;i++){const s=document.createElement('i');s.className='lq-spark';s.textContent=['✦','♥','✧','💖'][i%4];const an=Math.random()*Math.PI*2,r=rnd(spread*.4,spread);s.style.cssText=`left:${x}px;top:${y}px;--dx:${Math.cos(an)*r}px;--dy:${Math.sin(an)*r}px`;qOverlay.append(s);setTimeout(()=>s.remove(),800)}}
+ function openQuestion(){
+  busy=true;yesScale=1;yesBtn.style.transform='';noBtn.classList.remove('run');noBtn.style.left=noBtn.style.top='';
+  dodges=0;hint.textContent=HINTS[0];
+  qHearts.innerHTML=Array.from({length:30},()=>`<i class="heart-float" style="left:${rnd(0,100)}%;font-size:${rnd(14,38)}px;animation-duration:${rnd(6,12)}s;animation-delay:${-rnd(0,10)}s;--sway:${rnd(-60,60)}px">${EMO[Math.floor(Math.random()*EMO.length)]}</i>`).join('');
+  qOverlay.hidden=false;yesBtn.focus({preventScroll:true});
+ }
+ function dodge(){
+  const old=noBtn.getBoundingClientRect();sparks(old.left+old.width/2,old.top+old.height/2,9,70);
+  dodges++;setHint();qCard.classList.remove('shake');void qCard.offsetWidth;qCard.classList.add('shake');
+  yesScale=Math.min(yesScale+0.35,6);yesBtn.style.transform=`scale(${yesScale})`;
+  noBtn.classList.add('run');
+  const pad=10,w=noBtn.offsetWidth,h=noBtn.offsetHeight;let x,y,tries=0;
+  do{x=rnd(pad,Math.max(pad,innerWidth-w-pad));y=rnd(pad,Math.max(pad,innerHeight-h-pad));tries++}
+  while(tries<15&&Math.hypot(x+w/2-px,y+h/2-py)<170);
+  noBtn.style.left=x+'px';noBtn.style.top=y+'px';
+ }
+ qOverlay.addEventListener('pointermove',e=>{
+  px=e.clientX;py=e.clientY;
+  const now=performance.now();if(now-lastTrail>70){lastTrail=now;sparks(px,py,1,28)}
+  if(!noBtn.classList.contains('run')&&!e.target.closest('#loveNo'))return;
+  const r=noBtn.getBoundingClientRect();
+  if(Math.hypot(px-(r.left+r.width/2),py-(r.top+r.height/2))<95)dodge();
+ });
+ ['pointerenter','pointerdown'].forEach(ev=>noBtn.addEventListener(ev,e=>{px=e.clientX;py=e.clientY;dodge()}));
+ noBtn.addEventListener('touchstart',e=>{e.preventDefault();const t=e.touches[0];px=t.clientX;py=t.clientY;dodge()},{passive:false});
+ noBtn.addEventListener('click',e=>{e.preventDefault();dodge()});
+ yesBtn.addEventListener('click',()=>{qOverlay.hidden=true;qHearts.innerHTML='';qOverlay.querySelectorAll('.lq-spark').forEach(s=>s.remove());loveScreen()});
  const PASS='10/20', passOverlay=$('passOverlay'), passInput=$('passInput');
  const openPass=()=>{close();passInput.value='';passOverlay.hidden=false;setTimeout(()=>passInput.focus(),50)};
  const closePass=()=>{passOverlay.hidden=true};
@@ -129,7 +163,7 @@ renderTasks();renderStats();updateTimer();
   e.preventDefault();
   const ok=passInput.value.trim()===PASS;
   closePass();
-  if(ok)loveScreen();else kickOut();
+  if(ok)openQuestion();else kickOut();
  });
  $('saharNo').addEventListener('click',kickOut);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!overlay.hidden)close();if(!passOverlay.hidden)closePass()}});
