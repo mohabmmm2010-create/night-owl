@@ -47,3 +47,9 @@ Then open `http://localhost:8000`.
 
 ## Sahar button
 The "Sahar?" button in the top bar asks "Sahar?" with Yes / No. Yes asks for a password; the right one asks "Do you love me ?" (No runs away and Yes keeps growing) and Yes shows the love screen, any other flashes a red screen. No flashes a red screen with "get outttttttttt !!" and sends the user back to the home page (Overview).
+
+## Profiles, photos and tasks in rooms
+Run `supabase/update_v2.sql` once in Supabase > SQL Editor (adds profile photo and bio columns). Click any avatar to open that person's profile; click your own (top bar, sidebar or in a room) to change your photo.
+
+## Voice calls in rooms
+Tap the 📞 button in a room to join the voice call (up to 6 people, peer to peer). It needs HTTPS (Netlify provides this) and microphone permission. Calls use free public STUN servers. If someone sits behind a strict network and cannot connect, add a TURN server to the `ICE` list at the top of `call.js`.

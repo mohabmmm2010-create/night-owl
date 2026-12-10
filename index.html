@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0b0d14" />
   <link rel="icon" type="image/png" href="nightowl-icon.png" />
   <link rel="apple-touch-icon" href="nightowl-icon.png" />
@@ -10,7 +10,7 @@
   <title>NightOwl — Focus together</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -41,30 +41,33 @@
     <aside class="sidebar" id="sidebar">
       <a class="brand" href="#" aria-label="NightOwl home"><img class="brand-icon" src="nightowl-icon.png" alt="" /><span>nightowl<span class="brand-dot">.</span></span></a>
       <div class="workspace-label">WORKSPACE</div>
-      <nav class="nav">
+      <nav class="nav"><span class="nav-glide" id="navGlide" aria-hidden="true"></span>
         <button class="nav-item active" data-view="overview"><span>◫</span> Overview</button>
         <button class="nav-item" data-view="focus"><span>◷</span> Focus timer</button>
         <button class="nav-item" data-view="rooms"><span>◎</span> Study rooms <em>NEW</em></button>
         <button class="nav-item" data-view="tasks"><span>☷</span> My tasks</button>
         <button class="nav-item" data-view="stats"><span>▥</span> Statistics</button>
+        <button class="nav-item" data-view="cards"><span>♡</span> Surprise cards <em>NEW</em></button>
+        <button class="nav-item" data-view="settings"><span>⚙</span> Options</button>
       </nav>
       <div class="sidebar-bottom">
         <div class="mini-card"><div class="mini-orb">✧</div><strong>Small steps add up.</strong><p>Show up for your goals today.</p></div>
         <button class="profile"><span class="avatar">M</span><span><b>My workspace</b><small>Free plan</small></span><span class="profile-more">•••</span></button>
       </div>
     </aside>
+    <div class="scrim" id="scrim"></div>
 
     <main class="main">
       <header class="topbar">
         <button class="mobile-menu" id="menuBtn" aria-label="Open menu">☰</button>
         <div class="breadcrumb">Workspace <span>/</span> <b id="pageName">Overview</b></div>
-        <div class="top-actions"><button class="sahar-btn" id="saharBtn" type="button">✦ Sahar?</button><span class="date-pill" id="todayLabel"></span><button class="icon-btn" title="Notifications">♧</button><span class="avatar small">M</span></div>
+        <div class="top-actions"><button class="sahar-btn" id="saharBtn" type="button">✦ Sahar?</button><span class="date-pill" id="todayLabel"></span><button class="icon-btn" title="Notifications">♧</button><span class="avatar small" id="topAvatar" role="button" title="My profile">M</span></div>
       </header>
 
       <section class="view active" id="overview">
         <div class="welcome-row"><div><p class="eyebrow">SUNDAY, YOUR RESET DAY</p><h1>Make today <span>count.</span></h1><p class="muted">A little focus goes a long way. Ready when you are.</p></div><button class="primary-btn" data-go="focus">＋ Start focusing</button></div>
         <div class="stats-grid">
-          <article class="stat-card"><div class="stat-top"><span>FOCUS TIME TODAY</span><span class="stat-icon purple">◷</span></div><strong id="todayFocus">0<span> min</span></strong><small class="positive" id="streakText">Start a streak today</small></article>
+          <article class="stat-card"><div class="stat-top"><span>FOCUS TIME TODAY</span><span class="stat-icon purple">◷</span></div><strong id="todayFocus">0<span> min</span></strong><small class="positive" id="streakText">Start a streak today</small><div class="goal"><i id="goalFill"></i></div><small class="muted" id="goalText"></small></article>
           <article class="stat-card"><div class="stat-top"><span>SESSIONS COMPLETED</span><span class="stat-icon blue">✓</span></div><strong id="sessionCount">0</strong><small class="muted">Every session matters</small></article>
           <article class="stat-card"><div class="stat-top"><span>TASKS COMPLETED</span><span class="stat-icon green">✧</span></div><strong id="taskCount">0<span> / <i id="allTaskCount">0</i></span></strong><small class="muted">One task at a time</small></article>
         </div>
@@ -91,7 +94,7 @@
             <div class="timer-controls"><button class="primary-btn" id="startPause">Start</button><button class="secondary-btn" id="finishTimer">✓ Finish &amp; save</button><button class="secondary-btn" id="resetTimer">↻ Reset</button></div>
             <p class="timer-hint" id="timerHint">Count up your focus time, then tap Finish &amp; save.</p>
           </article>
-          <aside class="panel session-side"><p class="eyebrow">SESSION DETAILS</p><h2>What are you working on?</h2><label class="field-label" for="subjectSelect">SUBJECT</label><select id="subjectSelect"><option>General study</option><option>Mathematics</option><option>Science</option><option>English</option><option>Computer science</option></select><label class="field-label" for="sessionNote">SESSION NOTE</label><input id="sessionNote" placeholder="e.g. Revise chapter 3" /><p class="eyebrow sound-eyebrow">AMBIENT SOUNDS</p><div class="sound-chips"><button type="button" class="chip" data-sound="rain" aria-pressed="false">🌧 Rain</button><button type="button" class="chip" data-sound="brown" aria-pressed="false">🌊 Brown noise</button><button type="button" class="chip" data-sound="lofi" aria-pressed="false">🎹 Lofi pad</button></div><label class="vol-row"><span>🔈</span><input type="range" id="soundVol" min="0" max="100" value="50" aria-label="Volume" /></label><div class="session-tip"><span>✦</span><div><b>Focus tip</b><p>Put your phone away and close tabs you don't need.</p></div></div></aside>
+          <aside class="panel session-side"><p class="eyebrow">SESSION DETAILS</p><h2>What are you working on?</h2><label class="field-label" for="subjectSelect">SUBJECT</label><select id="subjectSelect"><option>General study</option><option>Mathematics</option><option>Science</option><option>English</option><option>Computer science</option></select><label class="field-label" for="sessionNote">SESSION NOTE</label><input id="sessionNote" placeholder="e.g. Revise chapter 3" /><p class="eyebrow sound-eyebrow">AMBIENT SOUNDS</p><div class="sound-chips"><button type="button" class="chip" data-sound="rain" aria-pressed="false">🌧 Rain</button><button type="button" class="chip" data-sound="brown" aria-pressed="false">🌊 Brown noise</button><button type="button" class="chip" data-sound="lofi" aria-pressed="false">🎹 Lofi pad</button></div><label class="vol-row"><span>🔈</span><input type="range" id="soundVol" data-vol min="0" max="100" value="50" aria-label="Volume" /></label><div class="session-tip"><span>✦</span><div><b>Focus tip</b><p>Put your phone away and close tabs you don't need.</p></div></div></aside>
         </div>
       </section>
 
@@ -116,9 +119,52 @@
         <div class="stats-grid"><article class="stat-card"><div class="stat-top"><span>TOTAL FOCUS TIME</span><span class="stat-icon purple">◷</span></div><strong id="totalFocus">0<span> min</span></strong></article><article class="stat-card"><div class="stat-top"><span>COMPLETED SESSIONS</span><span class="stat-icon blue">✓</span></div><strong id="totalSessions">0</strong></article><article class="stat-card"><div class="stat-top"><span>COMPLETED TASKS</span><span class="stat-icon green">✧</span></div><strong id="totalTasks">0</strong></article></div>
         <article class="panel chart-panel"><div class="panel-heading"><div><p class="eyebrow">LAST 7 DAYS</p><h2>Focus activity</h2></div><span class="muted">Minutes</span></div><div class="bar-chart" id="weekChart"></div></article>
       </section>
-      <footer>Made for better focus <span>✦</span> <small>NightOwl · Your study space</small><small class="developer-credit">Developed by <strong>Mohab</strong></small></footer>
+      <section class="view" id="cards">
+        <div class="section-heading"><div><p class="eyebrow">MAKE SOMEONE SMILE</p><h1>Surprise <span>cards.</span></h1><p class="muted">Build a cute question card, preview it, then send the link.</p></div></div>
+        <article class="panel card-form">
+          <p class="eyebrow">QUICK IDEAS</p>
+          <div class="chips-row" id="cardIdeas"><button type="button" class="chip" data-q="Will you marry me? 🥺❤️">💍 Marry me</button><button type="button" class="chip" data-q="Will you be my valentine? 💌">💌 Valentine</button><button type="button" class="chip" data-q="Do you love me? 🥹">🥹 Do you love me</button><button type="button" class="chip" data-q="Will you be my study buddy? 📚">📚 Study buddy</button></div>
+          <label class="field-label" for="cardQ">QUESTION</label><input id="cardQ" maxlength="120" />
+          <div class="card-grid"><div><label class="field-label" for="cardYes">YES BUTTON</label><input id="cardYes" maxlength="20" /></div><div><label class="field-label" for="cardNo">NO BUTTON</label><input id="cardNo" maxlength="20" /></div></div>
+          <label class="field-label" for="cardHints">FUNNY MESSAGES AFTER EACH “NO” (ONE PER LINE)</label><textarea id="cardHints" rows="4" maxlength="500"></textarea>
+          <label class="field-label" for="cardFinal">MESSAGE AFTER “YES”</label><input id="cardFinal" maxlength="80" />
+          <div class="card-grid three"><div><label class="field-label" for="cardMascot">MASCOT</label><select id="cardMascot"><option value="cat">Kawaii cat</option><option value="bear">🐻 Bear</option><option value="bunny">🐰 Bunny</option><option value="panda">🐼 Panda</option><option value="owl">🦉 Owl</option><option value="heart">❤️ Heart</option></select></div><div><label class="field-label" for="cardTheme">STYLE</label><select id="cardTheme"><option value="cream">Cream</option><option value="night">Night pink</option></select></div><div><label class="field-label" for="cardMode">WHEN THEY PRESS NO</label><select id="cardMode"><option value="grow">Yes grows bigger</option><option value="run">No runs away</option></select></div></div>
+          <div class="card-actions"><button class="primary-btn" id="cardPreview" type="button">▶ Preview card</button><button class="secondary-btn" id="cardCopy" type="button">Copy share link</button></div>
+          <input id="cardLink" class="card-link" readonly hidden aria-label="Share link" />
+          <p class="muted card-note">The link holds your card inside it, so anyone who opens it sees the card straight away, with no account needed.</p>
+        </article>
+      </section>
+
+      <section class="view" id="settings">
+        <div class="section-heading"><div><p class="eyebrow">MAKE IT YOURS</p><h1>Your <span>options.</span></h1><p class="muted">Saved on this device.</p></div></div>
+        <article class="panel opt-list">
+          <div class="opt"><div><b>Daily focus goal</b><small>Minutes you want to study each day. Shown on the overview.</small></div><input type="number" id="optGoal" min="10" max="600" step="5" /></div>
+          <div class="opt"><div><b>Default subject</b><small>Pre-selected when you start a focus session.</small></div><select id="optSubject"><option>General study</option><option>Mathematics</option><option>Science</option><option>English</option><option>Computer science</option></select></div>
+          <div class="opt"><div><b>Diamond sword cursor</b><small>Swap the mouse pointer for a pixel sword (desktop only).</small></div><label class="switch"><input type="checkbox" id="optSword" /><i></i></label></div>
+          <div class="opt"><div><b>Warn before closing</b><small>Ask before leaving the page while the stopwatch has time on it.</small></div><label class="switch"><input type="checkbox" id="optWarn" /><i></i></label></div>
+          <div class="opt"><div><b>Reset local data</b><small>Clears tasks and sessions saved on this device only.</small></div><button class="secondary-btn" id="optReset" type="button">Reset</button></div>
+        </article>
+        <article class="panel pw-card" id="pwCard" hidden>
+          <p class="eyebrow">ACCOUNT</p><h2>Change password</h2>
+          <form id="pwForm" autocomplete="off">
+            <label class="field-label" for="pwCurrent">CURRENT PASSWORD</label><input id="pwCurrent" class="auth-input" type="password" autocomplete="current-password" required />
+            <label class="field-label" for="pwNew">NEW PASSWORD</label><input id="pwNew" class="auth-input" type="password" minlength="6" placeholder="At least 6 characters" autocomplete="new-password" required />
+            <label class="field-label" for="pwConfirm">CONFIRM NEW PASSWORD</label><input id="pwConfirm" class="auth-input" type="password" minlength="6" autocomplete="new-password" required />
+            <button class="primary-btn pw-submit" id="pwSubmit" type="submit">Update password</button>
+            <p class="auth-error" id="pwMsg" role="status"></p>
+          </form>
+        </article>
+      </section>
+      <footer><small class="developer-credit">Developed by <strong>Mohab</strong><span>✦</span></small></footer>
     </main>
   </div>
+  <nav class="tabbar" id="tabbar" aria-label="Main">
+    <button class="tab active" data-view="overview" type="button"><span>◫</span>Home</button>
+    <button class="tab" data-view="focus" type="button"><span>◷</span>Focus</button>
+    <button class="tab" data-view="rooms" type="button"><span>◎</span>Rooms</button>
+    <button class="tab" data-view="tasks" type="button"><span>☷</span>Tasks</button>
+    <button class="tab" id="tabMore" type="button"><span>☰</span>More</button>
+  </nav>
   <div class="auth-overlay" id="authOverlay">
     <form class="auth-card" id="authForm">
       <a class="brand auth-brand" href="#"><img class="brand-icon" src="nightowl-icon.png" alt="" /><span>nightowl<span class="brand-dot">.</span></span></a>
@@ -138,14 +184,22 @@
     </form>
   </div>
   <div class="room-overlay" id="roomOverlay">
-    <section class="room-dialog">
-      <div class="room-dialog-head"><div><p class="eyebrow">LIVE STUDY SPACE</p><h2 id="activeRoomName">Study room</h2></div><button class="icon-btn" id="closeRoom" aria-label="Close room">✕</button></div>
-      <div class="room-live-meta"><span class="live-dot">LIVE ROOM</span><span id="roomPresence">Connecting…</span></div>
-      <div class="room-people-list" id="roomPeople"></div>
-      <div class="room-chat" id="roomChat"></div>
-      <form class="room-message-form" id="roomMessageForm"><input id="roomMessage" maxlength="1000" placeholder="Say something encouraging…" required /><button class="primary-btn">Send</button></form>
-      <div class="shared-timer"><div><small>SHARED FOCUS TIMER</small><strong id="sharedTimerDisplay">00:00</strong></div><button class="secondary-btn" id="sharedTimerStart">Start together</button></div>
-      <p class="auth-footnote">Presence and timer sync are active only after Supabase is configured.</p>
+    <section class="room-stage" id="roomStage" data-scene="twilight">
+      <div class="rs-bg"><div class="rs-stars" id="rsStars"></div><div class="rs-orb"></div><i class="rs-cloud c1"></i><i class="rs-cloud c2"></i><i class="rs-cloud c3"></i>
+        <svg class="rs-hills" viewBox="0 0 1440 360" preserveAspectRatio="none" aria-hidden="true"><path class="h3" d="M0 160C200 100 380 190 600 140S1000 60 1200 130S1380 150 1440 120V360H0Z"/><path class="h2" d="M0 230C220 170 420 250 700 205S1100 160 1440 215V360H0Z"/><path class="h1" d="M0 300C300 250 600 320 900 280S1300 260 1440 290V360H0Z"/></svg>
+        <div class="rs-flies" id="rsFlies"></div></div>
+      <div class="rs-top"><button class="glass rs-btn" id="closeRoom" type="button" aria-label="Leave room">‹</button><div class="glass rs-name"><b id="activeRoomName">Study room</b><button id="rsInvite" type="button" title="Copy invite link" aria-label="Copy invite link">👤＋</button></div></div>
+      <aside class="glass rs-chat"><div class="rs-head">💬 Chat</div><div class="room-chat" id="roomChat"></div>
+        <form class="rs-form" id="roomMessageForm"><input id="roomMessage" maxlength="1000" placeholder="Message the room" autocomplete="off" required /><button type="submit" aria-label="Send">➤</button></form></aside>
+      <aside class="glass rs-people"><div class="rs-head">👥 Participants</div><div class="rs-count"><b id="roomPresence">Connecting…</b><span id="focusingCount"></span></div><div class="rs-list" id="roomPeople"></div></aside>
+      <aside class="glass rs-tasks"><div class="rs-head">☷ My tasks <small id="rtCount"></small></div><form class="rs-form" id="roomTaskForm"><input id="roomTaskInput" maxlength="90" placeholder="Add a task…" autocomplete="off" required /><button type="submit" aria-label="Add task">＋</button></form><div class="rt-list" id="roomTasks"></div></aside>
+      <section class="glass rs-timer"><select class="rs-tag" id="rsTag" aria-label="Add tag"><option value="">🏷 Add tag</option><option>General study</option><option>Mathematics</option><option>Science</option><option>English</option><option>Computer science</option></select>
+        <div class="rs-time" id="sharedTimerDisplay">0:00</div>
+        <div class="rs-ctl"><button id="sharedTimerStart" type="button" aria-label="Start or pause">▶</button><button id="rsFinish" type="button" title="Finish &amp; save" aria-label="Finish and save">✓</button><button id="rsReset" type="button" title="Reset" aria-label="Reset">↺</button></div></section>
+      <div class="glass rs-sounds" id="rsSounds"><p class="eyebrow">AMBIENT SOUNDS</p><div class="sound-chips"><button type="button" class="chip" data-sound="rain" aria-pressed="false">🌧 Rain</button><button type="button" class="chip" data-sound="brown" aria-pressed="false">🌊 Brown noise</button><button type="button" class="chip" data-sound="lofi" aria-pressed="false">🎹 Lofi pad</button></div><label class="vol-row"><span>🔈</span><input type="range" data-vol min="0" max="100" value="50" aria-label="Volume" /></label></div>
+      <nav class="rs-dock" aria-label="Room controls"><div class="glass rs-pill"><button id="rsScene" type="button" title="Change scene" aria-label="Change scene">🏞</button><span class="rs-clock" id="rsClock"></span><button id="rsFull" type="button" title="Fullscreen" aria-label="Fullscreen">⤢</button></div><div class="glass rs-pill"><button id="rsCall" type="button" title="Join voice call" aria-label="Join voice call">📞</button><button id="rsMute" type="button" title="Mute / unmute" aria-label="Mute or unmute" hidden>🎙</button></div><div class="glass rs-pill"><button id="rsMusic" type="button" title="Ambient sounds" aria-label="Ambient sounds">♫</button></div><div class="glass rs-pill"><button id="rsTasksBtn" type="button" title="My tasks" aria-label="My tasks">☷</button><button id="rsPeopleBtn" type="button" title="Participants" aria-label="Participants">👥<em id="rsBadge">0</em></button><button id="rsChatBtn" type="button" title="Chat" aria-label="Chat">💬</button></div></nav>
+      <span class="rs-brand">nightowl.</span>
+      <div id="callAudio" hidden></div>
     </section>
   </div>
   <div class="sahar-overlay" id="saharOverlay" hidden>
@@ -183,11 +237,38 @@
   <div class="get-out" id="getOut" hidden aria-live="assertive">
     <div class="get-out-text" data-text="get outttttttttt !!">get outttttttttt !!</div>
   </div>
+  <div class="cc-overlay" id="ccOverlay" hidden data-theme="cream">
+    <div class="cc-card" id="ccCard">
+      <button class="cc-x" id="ccClose" type="button" aria-label="Close">✕</button>
+      <div class="cc-mascot"><svg class="cc-svg" id="ccSvg" viewBox="0 0 120 120" aria-hidden="true"><path d="M24 46 22 12 52 31Z" fill="#fff" stroke="#3b2f35" stroke-width="3" stroke-linejoin="round"/><path d="M96 46 98 12 68 31Z" fill="#fff" stroke="#3b2f35" stroke-width="3" stroke-linejoin="round"/><path d="M28 36 27 21 41 30Z" fill="#ffc4cf"/><path d="M92 36 93 21 79 30Z" fill="#ffc4cf"/><ellipse cx="60" cy="66" rx="42" ry="34" fill="#fff" stroke="#3b2f35" stroke-width="3"/><g class="eyes-open"><circle cx="44" cy="64" r="4.2" fill="#3b2f35"/><circle cx="76" cy="64" r="4.2" fill="#3b2f35"/></g><g class="eyes-happy" fill="none" stroke="#3b2f35" stroke-width="3" stroke-linecap="round"><path d="M38 66q6-9 12 0"/><path d="M70 66q6-9 12 0"/></g><ellipse cx="33" cy="75" rx="7" ry="4" fill="#ffb3c1"/><ellipse cx="87" cy="75" rx="7" ry="4" fill="#ffb3c1"/><path d="M57 71h6l-3 4Z" fill="#ff8fa3"/><path d="M53 79q3.5 4 7 0q3.5 4 7 0" fill="none" stroke="#3b2f35" stroke-width="2.4" stroke-linecap="round"/><path d="M60 108c-15-10-17-21-8-23 4-1 7 2 8 4 1-2 4-5 8-4 9 2 7 13-8 23Z" fill="#e0526b" stroke="#3b2f35" stroke-width="2.5" stroke-linejoin="round"/></svg><div class="cc-emoji" id="ccEmoji" hidden></div></div>
+      <div class="cc-ask"><h2 class="cc-q" id="ccQ"></h2><p class="cc-hint" id="ccHint"></p>
+        <div class="cc-btns"><button class="cc-yes" id="ccYes" type="button"></button><button class="cc-no" id="ccNo" type="button"></button></div></div>
+      <h2 class="cc-final" id="ccFinal"></h2>
+    </div>
+  </div>
+  <div class="pf-overlay" id="pfOverlay" hidden>
+    <div class="pf-card" role="dialog" aria-modal="true" aria-labelledby="pfName">
+      <button class="pf-x" id="pfClose" type="button" aria-label="Close">✕</button>
+      <div class="pf-avwrap"><div class="pf-av" id="pfAv"></div><button class="pf-cam" id="pfCam" type="button" title="Change photo" aria-label="Change photo" hidden>📷</button></div>
+      <h2 id="pfName"></h2><span class="pf-you" id="pfYou" hidden>you</span>
+      <p class="pf-bio" id="pfBio"></p>
+      <div class="pf-status" id="pfStatus"></div>
+      <div class="pf-stats"><div><b id="pfToday">0</b><small>min today</small></div><div><b id="pfTasks">0/0</b><small>tasks done</small></div><div><b id="pfSubject">—</b><small>subject</small></div></div>
+      <div class="pf-own" id="pfOwn" hidden>
+        <div class="pf-row"><button class="secondary-btn" id="pfChange" type="button">📷 Change photo</button><button class="secondary-btn" id="pfRemove" type="button">Remove photo</button></div>
+        <label class="field-label" for="pfBioInput">ABOUT YOU</label>
+        <div class="pf-row"><input id="pfBioInput" class="auth-input" maxlength="160" placeholder="Say something about you" /><button class="primary-btn" id="pfSaveBio" type="button">Save</button></div>
+      </div>
+      <input type="file" id="avatarFile" accept="image/*" hidden />
+    </div>
+  </div>
   <div class="toast" id="toast" role="status"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
   <script src="cloud.js"></script>
   <script src="sounds.js"></script>
+  <script src="room.js"></script>
+  <script src="call.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

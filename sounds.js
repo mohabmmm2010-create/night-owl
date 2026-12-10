@@ -1,7 +1,7 @@
 /* NightOwl ambient sounds — generated in the browser with Web Audio (no downloads) */
 (() => {
   const chips = document.querySelectorAll('[data-sound]');
-  const vol = document.getElementById('soundVol');
+  const vols = [...document.querySelectorAll('[data-vol]')], vol = vols[0];
   if (!chips.length || !vol) return;
   let ctx, master, noiseBufs = {}, nodes = {}, chordTimer = null, lofiVoices = [], step = 0;
   const CHORDS = [[174.61,220,261.63,329.63],[164.81,196,246.94,293.66],[146.83,174.61,220,261.63],[130.81,164.81,196,246.94]];
@@ -52,8 +52,8 @@
     const n = nodes[name];
     n.gain.gain.cancelScheduledValues(ctx.currentTime);
     n.gain.gain.linearRampToValueAtTime(on ? n.level : 0, ctx.currentTime + 1);
-    btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', on);
+    document.querySelectorAll('[data-sound="' + name + '"]').forEach(b => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     if (name === 'lofi') { clearInterval(chordTimer); if (on) chordTimer = setInterval(chordTick, 8000); }
   }));
-  vol.addEventListener('input', () => { if (master) master.gain.value = vol.value / 100; });
+  vols.forEach(v => v.addEventListener('input', () => { vols.forEach(o => o.value = v.value); if (master) master.gain.value = v.value / 100; }));
 })();
