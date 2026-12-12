@@ -45,9 +45,6 @@ Then open `http://localhost:8000`.
 3. Add the deployed site URL in Supabase > Authentication > URL Configuration (Site URL + Redirect URLs).
 4. Share the link. Everyone who signs up sees the same rooms and chats live.
 
-## Sahar button
-The "Sahar?" button in the top bar asks "Sahar?" with Yes / No. Yes asks for a password; the right one asks "Do you love me ?" (No runs away and Yes keeps growing) and Yes shows the love screen, any other flashes a red screen. No flashes a red screen with "get outttttttttt !!" and sends the user back to the home page (Overview).
-
 ## Profiles, photos and tasks in rooms
 Run `supabase/update_v2.sql` once in Supabase > SQL Editor (adds profile photo and bio columns). Click any avatar to open that person's profile; click your own (top bar, sidebar or in a room) to change your photo.
 
