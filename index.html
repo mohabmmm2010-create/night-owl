@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0b0d14" />
   <meta name="color-scheme" content="dark light" />
-  <link rel="icon" type="image/png" sizes="64x64" href="nightowl-64.png" />
-  <link rel="apple-touch-icon" href="nightowl-192.png" />
+  <link rel="icon" type="image/png" sizes="64x64" href="nightowl-64.png?v=3" />
+  <link rel="apple-touch-icon" href="nightowl-192.png?v=3" />
   <link rel="manifest" href="manifest.webmanifest" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="NightOwl: study rooms you actually show up to" />
@@ -17,13 +17,20 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=8" />
   <script>try{var t=localStorage.getItem("nightowl-theme")||"dark";var r=t==="system"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):t;document.documentElement.dataset.theme=r;document.querySelector("meta[name=theme-color]").content=r==="light"?"#f6f5fb":"#0b0d14"}catch(e){}</script>
+<style>.kpi strong .emo{display:inline-block!important;width:1em!important;height:1em!important;margin:0!important;position:static!important}.dgrid .wide{overflow-x:auto;min-width:0}</style>
+<style>
+/* one arrow for every dropdown, 16px from the right edge */
+select{-webkit-appearance:none!important;appearance:none!important;padding-right:44px!important;
+background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%238d87a3' stroke-width='2'/%3E%3C/svg%3E")!important;
+background-repeat:no-repeat!important;background-position:right 16px center!important;background-size:12px 8px!important}
+</style>
 </head>
 <body>
   <noscript><p style="padding:24px;text-align:center">NightOwl needs JavaScript to run. Please enable it and reload.</p></noscript>
   <div class="landing" id="landing">
-    <nav class="l-nav"><a class="brand" href="#top"><img class="brand-icon" src="nightowl-96.png" width="34" height="34" alt="" /><span>nightowl<span class="brand-dot">.</span></span></a><div class="l-links"><a href="#features">Features</a><a href="#compare">Compare</a><a href="#faq">FAQ</a></div><button class="secondary-btn" data-enter type="button">Sign in</button></nav>
+    <nav class="l-nav"><a class="brand" href="#top"><img class="brand-logo" src="nightowl-logo.png" alt="NightOwl" /></a><div class="l-links"><a href="#features">Features</a><a href="#compare">Compare</a><a href="#faq">FAQ</a></div><button class="secondary-btn" data-enter type="button">Sign in</button></nav>
     <header class="l-hero" id="top"><div class="l-glow"></div>
       <p class="eyebrow">FREE · NO DOWNLOAD · BUILT FOR STUDENTS</p>
       <h1>Study rooms you actually <span>show up to.</span></h1>
@@ -47,7 +54,7 @@
   </div>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
-      <a class="brand" href="#" aria-label="NightOwl home"><img class="brand-icon" src="nightowl-96.png" width="34" height="34" alt="" /><span>nightowl<span class="brand-dot">.</span></span></a>
+      <a class="brand" href="#" aria-label="NightOwl home"><img class="brand-logo" src="nightowl-logo.png" alt="NightOwl" /></a>
       <div class="workspace-label">WORKSPACE</div>
       <nav class="nav"><span class="nav-glide" id="navGlide" aria-hidden="true"></span>
         <button class="nav-item active" data-view="overview"><span>◫</span> Overview</button>
@@ -57,7 +64,6 @@
         <button class="nav-item" data-view="tasks"><span>☷</span> My tasks</button>
         <button class="nav-item" data-view="stats"><span>▥</span> Statistics</button>
         <button class="nav-item" data-view="cards"><span>♡</span> Surprise cards <em>NEW</em></button>
-        <button class="nav-item" data-view="settings"><span>⚙</span> Options</button>
       </nav>
       <div class="sidebar-bottom">
         <div class="mini-card"><div class="mini-orb">✧</div><strong>Small steps add up.</strong><p>Show up for your goals today.</p></div>
@@ -70,7 +76,7 @@
       <header class="topbar">
         <button class="mobile-menu" id="menuBtn" aria-label="Open menu">☰</button>
         <div class="breadcrumb">Workspace <span>/</span> <b id="pageName">Overview</b></div>
-        <div class="top-actions"><button class="sahar-btn" id="saharBtn" type="button" hidden>✦</button><span class="date-pill" id="todayLabel"></span><button class="icon-btn" title="Notifications">♧</button><span class="avatar small" id="topAvatar" role="button" title="My profile">M</span></div>
+        <div class="top-actions"><button class="sahar-btn" id="saharBtn" type="button" hidden>✦</button><span class="date-pill" id="todayLabel"></span><span class="avatar small" id="topAvatar" role="button" title="My profile">M</span></div>
       </header>
 
       <section class="view active" id="overview">
@@ -105,12 +111,7 @@
 
       <section class="view" id="rooms">
         <div class="section-heading"><div><p class="eyebrow">STUDY, SIDE BY SIDE</p><h1>Study <span>rooms.</span></h1><p class="muted">Find your people, set a goal, and get in the zone.</p></div><button class="primary-btn" id="createRoom">＋ Create a room</button></div>
-        <div class="notice" id="roomNotice"><span>ⓘ</span> These rooms are demo previews. Connect Supabase (see README) to get real rooms, real people, live chat and presence.</div>
-        <div class="room-grid" id="roomGrid">
-          <article class="room-card"><div class="room-card-top"><span class="room-tag">QUIET STUDY</span><span class="room-online">● 8 studying</span></div><div class="room-symbol violet">✧</div><h2>Late Night Library</h2><p>Quiet focus · Any subject</p><div class="room-people"><span>J</span><span>A</span><span>S</span><span class="more-people">+5</span><button class="join-btn">Join room →</button></div></article>
-          <article class="room-card"><div class="room-card-top"><span class="room-tag">POMODORO</span><span class="room-online">● 5 studying</span></div><div class="room-symbol cyan">◷</div><h2>25-Minute Club</h2><p>Pomodoro sessions · 25/5</p><div class="room-people"><span>L</span><span>M</span><span>R</span><span class="more-people">+2</span><button class="join-btn">Join room →</button></div></article>
-          <article class="room-card"><div class="room-card-top"><span class="room-tag">SUBJECT GROUP</span><span class="room-online">● 3 studying</span></div><div class="room-symbol amber">⌘</div><h2>Code & Coffee</h2><p>Programming · Problem solving</p><div class="room-people"><span>K</span><span>D</span><span>H</span><button class="join-btn">Join room →</button></div></article>
-        </div>
+        <div class="room-grid" id="roomGrid"></div>
       </section>
 
       <section class="view" id="tasks">
@@ -121,8 +122,7 @@
 
       <section class="view" id="stats">
         <div class="section-heading"><div><p class="eyebrow">YOUR CONSISTENCY, VISUALIZED</p><h1>Little wins, <span>big growth.</span></h1><p class="muted">Your progress is saved on this device.</p></div></div>
-        <div class="stats-grid"><article class="stat-card"><div class="stat-top"><span>TOTAL FOCUS TIME</span><span class="stat-icon purple">◷</span></div><strong id="totalFocus">0<span> min</span></strong></article><article class="stat-card"><div class="stat-top"><span>COMPLETED SESSIONS</span><span class="stat-icon blue">✓</span></div><strong id="totalSessions">0</strong></article><article class="stat-card"><div class="stat-top"><span>COMPLETED TASKS</span><span class="stat-icon green">✧</span></div><strong id="totalTasks">0</strong></article></div>
-        <article class="panel chart-panel"><div class="panel-heading"><div><p class="eyebrow">LAST 7 DAYS</p><h2>Focus activity</h2></div><span class="muted">Minutes</span></div><div class="bar-chart" id="weekChart"></div></article>
+        <div id="dash"></div>
       </section>
       <section class="view" id="friends">
         <div class="section-heading"><div><h1>Your <span>friends.</span></h1><p class="muted">Find people by their display name and study alongside them.</p></div></div>
@@ -179,7 +179,7 @@
   </nav>
   <div class="auth-overlay" id="authOverlay">
     <form class="auth-card" id="authForm">
-      <a class="brand auth-brand" href="#"><img class="brand-icon" src="nightowl-96.png" width="34" height="34" alt="" /><span>nightowl<span class="brand-dot">.</span></span></a>
+      <a class="brand auth-brand" href="#"><img class="brand-logo" src="nightowl-logo.png" alt="NightOwl" /></a>
       <p class="eyebrow">YOUR PERSONAL STUDY SPACE</p>
       <h1 id="authTitle">Welcome <span>back.</span></h1>
       <p class="muted" id="authSubtitle">Sign in to sync your progress and join study rooms.</p>
@@ -195,19 +195,27 @@
       <small class="auth-footnote">Your account is secured by Supabase authentication.</small>
     </form>
   </div>
-  <div class="auth-overlay" id="crOverlay" hidden>
-    <form class="auth-card" id="crForm" role="dialog" aria-modal="true" aria-labelledby="crTitle">
-      <p class="eyebrow">NEW ROOM</p>
-      <h1 id="crTitle">Create a <span>room.</span></h1>
-      <p class="muted">Name it, say what you are studying, then share the invite link from inside the room.</p>
-      <label class="field-label" for="crName">ROOM NAME</label>
-      <input id="crName" class="auth-input" maxlength="60" placeholder="Late Night Library" autocomplete="off" required />
-      <label class="field-label" for="crDesc">WHAT ARE YOU STUDYING?</label>
-      <input id="crDesc" class="auth-input" maxlength="80" placeholder="Calculus, exam week" autocomplete="off" />
-      <label class="field-label" for="crType">ROOM TYPE</label>
-      <select id="crType" class="auth-input"><option>Quiet study</option><option>Pomodoro</option><option>Subject group</option></select>
-      <div class="cr-actions"><button type="button" class="secondary-btn" id="crCancel">Cancel</button><button class="primary-btn" id="crSubmit">Create room</button></div>
-      <p class="auth-error" id="crError" role="alert"></p>
+  <div class="st-overlay cr-overlay" id="crOverlay" hidden>
+    <form class="st-box" id="crForm" role="dialog" aria-modal="true" aria-labelledby="crTitle" novalidate>
+      <h2 id="crTitle">Create a room</h2><button type="button" class="st-x" id="crX" aria-label="Close">✕</button>
+      <nav class="st-tabs"><i class="st-glide" id="crGlide" aria-hidden="true"></i><button type="button" data-cr="general">General</button><button type="button" data-cr="bg">Background</button></nav>
+      <div class="st-body">
+        <section data-crpane="general">
+          <label class="cr-row"><span>Room name</span><input id="crName" class="auth-input" maxlength="60" placeholder="Late Night Library" autocomplete="off"></label>
+          <label class="cr-row"><span>Description</span><textarea id="crDesc" class="auth-input" maxlength="160" rows="3" placeholder="What are you studying?"></textarea></label>
+          <label class="cr-row"><span>Room type</span><select id="crType" class="auth-input"><option>Quiet study</option><option>Pomodoro</option><option>Subject group</option></select></label>
+          <label class="cr-row"><span>Private room</span><input type="checkbox" id="crPrivate"></label>
+        </section>
+        <section data-crpane="bg" hidden>
+          <div class="px-tabs" id="pxTabs"><button type="button" class="on" data-kind="images">Images</button><button type="button" data-kind="videos">Videos</button></div>
+          <div class="px-bar"><input id="pxQ" class="auth-input" maxlength="80" placeholder="Search Pixabay" aria-label="Search Pixabay">
+            <select id="pxCat" class="auth-input" aria-label="Category"><option value="backgrounds">Backgrounds</option><option value="nature">Nature</option><option value="places">Places</option><option value="buildings">Buildings</option><option value="travel">Travel</option><option value="science">Space &amp; science</option></select>
+            <button type="button" class="st-pill" id="pxNone">Default</button></div>
+          <div id="pxGrid"></div><p class="muted">Images and videos from <a href="https://pixabay.com" target="_blank" rel="noopener">Pixabay</a></p>
+        </section>
+        <p class="auth-error" id="crError" role="alert"></p>
+        <div class="cr-actions"><button type="button" class="st-pill" id="crCancel">Cancel</button><button class="primary-btn" id="crSubmit">Create room</button></div>
+      </div>
     </form>
   </div>
   <div class="room-overlay" id="roomOverlay">
@@ -215,7 +223,7 @@
       <div class="rs-bg"><div class="rs-stars" id="rsStars"></div><div class="rs-orb"></div><i class="rs-cloud c1"></i><i class="rs-cloud c2"></i><i class="rs-cloud c3"></i>
         <svg class="rs-hills" viewBox="0 0 1440 360" preserveAspectRatio="none" aria-hidden="true"><path class="h3" d="M0 160C200 100 380 190 600 140S1000 60 1200 130S1380 150 1440 120V360H0Z"/><path class="h2" d="M0 230C220 170 420 250 700 205S1100 160 1440 215V360H0Z"/><path class="h1" d="M0 300C300 250 600 320 900 280S1300 260 1440 290V360H0Z"/></svg>
         <div class="rs-flies" id="rsFlies"></div></div>
-      <div class="rs-top"><button class="glass rs-btn" id="closeRoom" type="button" aria-label="Leave room">‹</button><div class="glass rs-name"><b id="activeRoomName">Study room</b><button id="rsInvite" type="button" title="Copy invite link" aria-label="Copy invite link">👤＋</button></div></div>
+      <div class="rs-top"><button class="glass rs-btn" id="closeRoom" type="button" aria-label="Leave room">‹</button><div class="glass rs-name"><b id="activeRoomName">Study room</b><button id="rsEdit" type="button" title="Room settings" aria-label="Room settings" hidden>⚙</button><button id="rsInvite" type="button" title="Copy invite link" aria-label="Copy invite link">👤＋</button></div></div>
       <aside class="glass rs-chat"><div class="rs-head">💬 Chat</div><div class="room-chat" id="roomChat"></div>
         <form class="rs-form" id="roomMessageForm"><input id="roomMessage" maxlength="1000" placeholder="Message the room" autocomplete="off" required /><button type="submit" aria-label="Send">➤</button></form></aside>
       <aside class="glass rs-people"><div class="rs-head">👥 Participants</div><div class="rs-count"><b id="roomPresence">Connecting…</b><span id="focusingCount"></span></div><div class="rs-list" id="roomPeople"></div></aside>
@@ -225,7 +233,6 @@
         <div class="rs-ctl"><button id="sharedTimerStart" type="button" aria-label="Start or pause">▶</button><button id="rsFinish" type="button" title="Finish &amp; save" aria-label="Finish and save">✓</button><button id="rsReset" type="button" title="Reset" aria-label="Reset">↺</button></div></section>
       <div class="glass rs-sounds" id="rsSounds"><p class="eyebrow">AMBIENT SOUNDS</p><div class="sound-chips"><button type="button" class="chip" data-sound="rain" aria-pressed="false">🌧 Rain</button><button type="button" class="chip" data-sound="brown" aria-pressed="false">🌊 Brown noise</button><button type="button" class="chip" data-sound="lofi" aria-pressed="false">🎹 Lofi pad</button></div><label class="vol-row"><span>🔈</span><input type="range" data-vol min="0" max="100" value="50" aria-label="Volume" /></label></div>
       <nav class="rs-dock" aria-label="Room controls"><div class="glass rs-pill"><button id="rsScene" type="button" title="Change scene" aria-label="Change scene">🏞</button><span class="rs-clock" id="rsClock"></span><button id="rsFull" type="button" title="Fullscreen" aria-label="Fullscreen">⤢</button></div><div class="glass rs-pill"><button id="rsCall" type="button" title="Join voice call" aria-label="Join voice call">📞</button><button id="rsMute" type="button" title="Mute / unmute" aria-label="Mute or unmute" hidden>🎙</button><button id="rsCam" type="button" title="Camera on / off" aria-label="Camera on or off" hidden>📷</button><button id="rsShare" type="button" title="Share screen" aria-label="Share screen" hidden>🖥</button></div><div class="glass rs-pill"><button id="rsMusic" type="button" title="Ambient sounds" aria-label="Ambient sounds">♫</button></div><div class="glass rs-pill"><button id="rsTasksBtn" type="button" title="My tasks" aria-label="My tasks">☷</button><button id="rsPeopleBtn" type="button" title="Participants" aria-label="Participants">👥<em id="rsBadge">0</em></button><button id="rsChatBtn" type="button" title="Chat" aria-label="Chat">💬</button></div></nav>
-      <span class="rs-brand">nightowl.</span>
       <div class="rs-videos" id="rsVideos"></div>
       <div id="callAudio" hidden></div>
     </section>
@@ -276,13 +283,18 @@
   </div>
   <div class="pf-overlay" id="pfOverlay" hidden>
     <div class="pf-card" role="dialog" aria-modal="true" aria-labelledby="pfName">
-      <button class="pf-x" id="pfClose" type="button" aria-label="Close">✕</button>
-      <div class="pf-avwrap"><div class="pf-av" id="pfAv"></div><button class="pf-cam" id="pfCam" type="button" title="Change photo" aria-label="Change photo" hidden>📷</button></div>
-      <h2 id="pfName"></h2><span class="pf-you" id="pfYou" hidden>you</span>
-      <p class="pf-bio" id="pfBio"></p>
+      <div class="pf-head">
+        <div class="pf-avwrap"><div class="pf-av" id="pfAv"></div><button class="pf-cam" id="pfCam" type="button" title="Change photo" aria-label="Change photo" hidden>📷</button></div>
+        <div class="pf-id">
+          <div class="pf-nameline"><h2 id="pfName"></h2><span class="pf-role" id="pfRole" hidden></span><span class="pf-you" id="pfYou" hidden>you</span></div>
+          <div class="pf-where" id="pfWhere"></div>
+          <p class="pf-bio" id="pfBio"></p>
+        </div>
+      </div>
+      <div class="pf-kpis"><div><b id="pfStreak">–</b><small>day streak</small></div><div><b id="pfMonth">–</b><small>focused this month</small></div><div><b id="pfFollowers">–</b><small>followers</small></div></div>
       <div class="pf-status" id="pfStatus"></div>
       <div class="pf-stats"><div><b id="pfToday">0</b><small>min today</small></div><div><b id="pfTasks">0/0</b><small>tasks done</small></div><div><b id="pfSubject">—</b><small>subject</small></div></div>
-      <button class="primary-btn" id="pfFriend" type="button" hidden></button>
+      <div class="pf-actions" id="pfActions" hidden><button class="primary-btn" id="pfFollow" type="button">Follow</button><button class="secondary-btn" id="pfFriend" type="button" hidden>Friend</button></div>
       <div class="pf-own" id="pfOwn" hidden>
         <div class="pf-row"><button class="secondary-btn" id="pfChange" type="button">📷 Change photo</button><button class="secondary-btn" id="pfRemove" type="button">Remove photo</button></div>
         <label class="field-label" for="pfBioInput">ABOUT YOU</label>
@@ -291,15 +303,7 @@
       <input type="file" id="avatarFile" accept="image/*" hidden />
     </div>
   </div>
-  <div class="toast" id="toast" role="status"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js"></script>
-  <script src="cloud.js"></script>
-  <script src="sounds.js"></script>
-  <script src="room.js"></script>
-  <script src="call.js"></script>
-  <script src="friends.js"></script>
-  <script src="app.js"></script>
-  <script src="settings.js"></script>
+  <script src="nightowl.js?v=8"></script>
 </body>
 </html>
