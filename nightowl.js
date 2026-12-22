@@ -1,3 +1,4 @@
+window.NIGHTOWL_LOGIN_ERROR = new URLSearchParams(location.search).get("error_description") || new URLSearchParams(location.hash.slice(1)).get("error_description");
 /* NightOwl: all scripts in one file, in their original load order */
 
 /* ===== supabase-config.js ===== */
@@ -3564,4 +3565,39 @@ updateTimer();
     if (r.admin && r.rows.some(x => !x.reply && !x.admin_hidden && x.user_id !== r.me)) say('You have new feedback. Open Help & Feedback.');
     else if (r.rows.some(x => x.user_id === r.me && x.reply)) say('You have a reply. Open Help & Feedback.');
   }, 1500); });
+})();
+
+/* ===== Show why a Google / Facebook / Discord login failed ===== */
+(() => {
+  const why = new URLSearchParams(location.search).get('error_description') || new URLSearchParams(location.hash.slice(1)).get('error_description') || window.NIGHTOWL_LOGIN_ERROR;
+  if (!why) return;
+  setTimeout(() => {
+    const box = document.getElementById('authOverlay'), line = document.getElementById('authError');
+    if (box) box.hidden = false;
+    if (line) line.textContent = 'Login failed: ' + why;
+  }, 600);
+})();
+
+/* Phone login / sign-up: the card can't be dragged. Fields shrink to fit; only a screen far too short (landscape) scrolls. */
+(() => {
+  const box = document.getElementById('authOverlay');
+  const card = box?.querySelector('.lg-card');
+  if (!card) return;
+  const field = () => card.contains(document.activeElement) && document.activeElement.matches('input:not([type=checkbox])');
+  const over = () => card.scrollHeight > card.clientHeight + 1;
+  function fit() {
+    card.style.removeProperty('--fh'); card.style.overflowY = card.style.touchAction = '';
+    if (box.hidden || innerWidth >= 900) return;
+    for (let h = 46; h >= 40 && over() && !field(); h -= 2) card.style.setProperty('--fh', h + 'px');
+    if (over() && !field()) return;
+    card.style.overflowY = 'hidden'; card.style.touchAction = 'none';
+    if (over()) document.activeElement.scrollIntoView({ block: 'nearest' }); // keyboard open: bring the field into view
+    else card.scrollTop = 0;
+  }
+  const later = () => { fit(); setTimeout(fit, 650); }; // again once the open animation ends
+  new MutationObserver(later).observe(box, { attributes: true, attributeFilter: ['hidden', 'data-mode'] });
+  addEventListener('resize', later);
+  card.addEventListener('focusin', later); card.addEventListener('focusout', later);
+  box.addEventListener('touchmove', e => { if (!card.contains(e.target) || card.style.overflowY === 'hidden') e.preventDefault(); }, { passive: false });
+  later();
 })();

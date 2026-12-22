@@ -1327,3 +1327,34 @@ background-repeat:no-repeat!important;background-position:right 16px center!impo
 /* code box: full width, no borders */
 .pl-manual,:root[data-theme=light] .pl-manual{max-width:none;padding:0;border:0;background:none}
 .pl-manual .cd-card{border:0}
+
+/* ===== phone and touch fixes ===== */
+/* the task row never wrapped above 640px, which crushed the text box in landscape */
+.add-task-form{flex-wrap:wrap}
+.add-task-form #newTask{min-width:220px}
+.add-task-form #taskPriority{min-width:190px}
+@media(max-width:1000px){.add-task-form #newTask{flex-basis:100%}}
+@media(pointer:coarse){
+  /* 16px stops iOS zooming on focus, at every width (was only up to 760px) */
+  input,select,textarea{font-size:16px!important}
+  .mobile-menu{min-width:44px;min-height:44px}
+  [data-tkview]{min-height:44px;min-width:48px}
+  #dash .panel.wide{overflow-x:auto}
+  .l-footer a{display:inline-block;padding:12px 6px}
+}
+
+/* sign-up fits without scrolling on portrait phones */
+@media(max-width:899px) and (max-height:820px) and (orientation:portrait){
+  .lg[data-mode=signup]{--top:60px}
+  .lg[data-mode=signup] .lg-mark{width:40px;height:40px}
+  .lg[data-mode=signup] .lg-card{padding-top:14px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+  .lg[data-mode=signup] .lg-tabs{margin-bottom:6px}
+  .lg[data-mode=signup] .lg-f{height:var(--fh,48px)}
+  .lg[data-mode=signup] .lg-f input{padding:18px 0 4px}
+  .lg[data-mode=signup] .lg-f input:focus+label,.lg[data-mode=signup] .lg-f input:not(:placeholder-shown)+label{top:6px}
+  .lg[data-mode=signup] .lg-submit{margin-top:16px}
+  .lg[data-mode=signup] .lg-or{margin:12px 0 10px}
+}
+
+/* while the login / sign-up screen is open, the page behind it must not move */
+html:has(#authOverlay:not([hidden])),html:has(#authOverlay:not([hidden])) body{overflow:hidden!important;overscroll-behavior:none}

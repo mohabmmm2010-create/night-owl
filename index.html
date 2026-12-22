@@ -311,6 +311,25 @@
     </div>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="nightowl.js?v=21"></script>
+  <script src="nightowl.js?v=22"></script>
+<!-- NightOwl: sign-up screen must not move on phones -->
+<style>
+html:has(#authOverlay:not([hidden])),html:has(#authOverlay:not([hidden])) body{overflow:hidden;overscroll-behavior:none}
+@media (max-width:899px) and (orientation:portrait) and (min-height:540px){
+  #authOverlay,#authOverlay .lg-card{touch-action:none}
+  #authOverlay .lg-card{overflow:hidden}
+}
+@media (max-width:899px) and (max-height:820px) and (orientation:portrait){
+  .lg[data-mode=signup]{--top:60px}
+  .lg[data-mode=signup] .lg-mark{width:40px;height:40px}
+  .lg[data-mode=signup] .lg-card{padding-top:14px;padding-bottom:12px}
+  .lg[data-mode=signup] .lg-tabs{margin-bottom:6px}
+  .lg[data-mode=signup] .lg-f{height:clamp(40px,6.5dvh,48px)}
+  .lg[data-mode=signup] .lg-f input{padding:18px 0 4px}
+  .lg[data-mode=signup] .lg-f input:focus+label,.lg[data-mode=signup] .lg-f input:not(:placeholder-shown)+label{top:6px}
+  .lg[data-mode=signup] .lg-submit{margin-top:16px}
+  .lg[data-mode=signup] .lg-or{margin:12px 0 10px}
+}
+</style>
 </body>
 </html>
