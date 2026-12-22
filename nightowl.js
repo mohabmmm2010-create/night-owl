@@ -3020,7 +3020,7 @@ updateTimer();
     bones:     { name: 'Bone Thorns',        need: 'Pro+' },
     anger:     { name: 'Rage',               need: 'Ultra' },
     akatsuki:  { name: 'Dawn Clouds',        need: 'Ultra' },
-    dragon:    { name: 'Golden Dragon',      need: 'Ultra' },
+    dragon:    { name: 'Dragon',             need: 'Ultra' },
     watchers:  { name: 'Void Watchers',      need: 'Ultra' },
     halo:      { name: 'Angel Halo',         need: 'Ultra' },
     wings:     { name: 'Dark Wings',         need: 'Admin only' },
@@ -3414,9 +3414,32 @@ updateTimer();
     const mx = (x + tx) / 2, my = (y + ty) / 2, l = Math.hypot(tx - x, ty - y), nx = -(ty - y) / l * w, ny = (tx - x) / l * w;
     return `<path d="M${x} ${y}Q${mx + nx} ${my + ny} ${tx} ${ty}Q${mx - nx * .5} ${my - ny * .5} ${x} ${y}Z" fill="${fill}" stroke="${edge}" stroke-width=".8"/>`;
   }) + '</g>';
-  const wing = () => `<defs><radialGradient id="wg" gradientUnits="userSpaceOnUse" cx="62" cy="90" r="115"><stop offset=".2" stop-color="#07040c"/><stop offset=".7" stop-color="#28123f"/><stop offset="1" stop-color="#7d3cc4"/></radialGradient></defs>` +
-    `<g>${anim('rotate', '0 66 96;11 66 96;0 66 96', 2.6)}` + layer(11, 1, 10, 'url(#wg)', '#b98cff', 3, 2.3) + layer(10, .68, 9, '#1c0e2c', '#8a5cc8', 2, 2.45) + layer(9, .4, 8, '#2e1847', '#a879e0', 1, 0) +
-    `<path d="M66 90C62 58 52 30 38 8C35 20 28 27 18 34C30 32 37 36 42 45C52 62 57 77 66 90Z" fill="#12081e" stroke="#e3ccff" stroke-width="1.5"/></g>`;
+  /* Dark Wings: one left wing (mirrored for the right). Every 5s a white light runs from the top tips to the bottom ones,
+     and two small feathers drop. Each feather is [root x, root y, tip x, tip y, half width]. */
+  const blade = ([x, y, tx, ty, w], attrs) => {
+    const dx = tx - x, dy = ty - y, l = Math.hypot(dx, dy), nx = dy / l * w, ny = -dx / l * w, mx = x + dx * .45, my = y + dy * .45;
+    return `<path d="M${x} ${y}Q${mx + nx} ${my + ny} ${tx} ${ty}Q${mx - nx} ${my - ny} ${x} ${y}Z" ${attrs}/>`;
+  };
+  const long = [[10,60,7,150,7],[12,75,17,176,8],[18,88,33,166,7],[20,92,48,193,9],[27,98,62,181,8],[30,92,68,164,7],[30,82,83,142,7],[25,68,70,128,7]];
+  const mid = [[12,42,5,112,7],[15,55,19,142,9],[18,62,33,150,9],[21,70,48,154,9],[24,72,58,142,8],[22,58,62,118,7]];
+  const top = [[33,9,9,50,5],[29,17,5,74,6],[25,27,13,95,7],[24,34,27,108,8],[26,42,40,116,8],[28,38,47,96,6],[31,26,46,70,5]];
+  const bone = 'M36 6C27 16 13 27 9 46C7 54 8 62 10 68C13 48 22 36 32 27C36 21 37 13 36 6Z';
+  const all = [...long, ...mid, ...top];
+  const shape = all.map(f => blade(f, '')).join('') + `<path d="${bone}"/>`;
+  const wingDefs = `<defs><linearGradient id="wf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#150c17"/><stop offset=".6" stop-color="#38213a"/><stop offset=".85" stop-color="#80597b"/><stop offset="1" stop-color="#f6e3f1"/></linearGradient>` +
+    `<linearGradient id="ws" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>` +
+    `<mask id="wm" maskUnits="userSpaceOnUse" x="-20" y="-20" width="240" height="240"><g fill="#fff" stroke="#fff" stroke-width="1.5">${shape}</g></mask>` +
+    `<filter id="wb" filterUnits="userSpaceOnUse" x="-20" y="-20" width="240" height="240"><feGaussianBlur stdDeviation="3"/></filter></defs>`;
+  const beam = () => `<g mask="url(#wm)"><rect x="-10" y="-90" width="130" height="85" fill="url(#ws)">${still ? '' : `<animate attributeName="y" values="-90;-90;205;205" keyTimes="0;.34;.86;1" dur="5s" repeatCount="indefinite"/>`}</rect></g>`;
+  const drop = (x, y, d, turn) => still ? '' : `<g opacity="0"><animate attributeName="opacity" values="0;0;1;0;0" keyTimes="0;.56;.66;.94;1" dur="5s" repeatCount="indefinite"/>` +
+    `<animateTransform attributeName="transform" type="translate" values="${x} ${y};${x} ${y};${x + d} ${y + 16};${x + d} ${y + 16}" keyTimes="0;.56;.94;1" dur="5s" repeatCount="indefinite"/>` +
+    `<path d="M-7 0Q0 -4 7 -1Q0 1 -7 0Z" transform="rotate(${turn})" fill="#e9d3e4"/></g>`;
+  const wing = () => `<g>${anim('rotate', '0 24 40;2.2 24 40;0 24 40', 3)}` +
+    all.map(f => blade(f, 'fill="url(#wf)" stroke="#b995b4" stroke-width=".7"')).join('') +
+    [...long, ...top].map(([x, y, tx, ty]) => `<path d="M${x + (tx - x) * .3} ${y + (ty - y) * .3}L${x + (tx - x) * .92} ${y + (ty - y) * .92}" stroke="#d9bdd4" stroke-width=".6" opacity=".55"/>`).join('') +
+    `<path d="${bone}" fill="#2a182c" stroke="#f4e4f0" stroke-width="1.4"/><path d="M36 6C27 16 13 27 9 46" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>` +
+    `<g filter="url(#wb)">${beam()}</g><g opacity=".85">${beam()}</g></g>` + drop(58, 186, -10, 25) + drop(32, 180, -14, -35);
+
   // an eye that closes and opens
   const eye = (x, y, r, iris, begin = 0) => `<g transform="translate(${x} ${y})"><g>${still ? '' : `<animateTransform attributeName="transform" type="scale" values="1 1;1 1;1 .08;1 1;1 1" keyTimes="0;.88;.92;.96;1" dur="4s" begin="-${begin}s" repeatCount="indefinite"/>`}` +
     `<circle r="${r}" fill="${iris}"/><ellipse rx="${r * .28}" ry="${r * .75}" fill="#0b0714"/><circle cx="${r * .35}" cy="${-r * .35}" r="${r * .2}" fill="#fff"/></g></g>`;
@@ -3426,6 +3449,7 @@ updateTimer();
   const ghost = (deg, i) => at(deg, 82, `<g>${anim('translate', '0 0;0 -5;0 0', 2.6, i)}<path d="M-12 12V-2A12 12 0 0 1 12-2V12L6 8L0 13L-6 8Z" fill="#eef0ff"/>${eye(-4, -2, 2.8, '#3b2a70', i)}${eye(4, -2, 2.8, '#3b2a70', i)}</g>`);
 
   const art = {
+
     owl: ring('#7c5cff', 5) + ring('#8fe3ff', 1.5, 84) +
       `<path d="M58 44L52 6L82 24Q100 16 118 24L148 6L142 44Q100 30 58 44Z" fill="#2a1a5e" stroke="#b9a4ff" stroke-width="2"/>` +
       eye(84, 30, 9, '#c9a6ff') + eye(116, 30, 9, '#c9a6ff') + `<path d="M95 38H105L100 49Z" fill="#8fe3ff"/>` +
@@ -3441,7 +3465,7 @@ updateTimer();
     watchers: ring('#1b1030', 9, 80) + spin(ring('#8b5cf6', 2, 86, 'stroke-dasharray="60 30"'), 9) +
       [0, 52, 104, 156, 208, 260, 312].map((d, i) => at(d, 81, `<ellipse rx="14" ry="10" fill="#120a22" stroke="#8b5cf6"/>${eye(0, 0, 7, ['#ff4d6d', '#c9a6ff', '#5ee7ff'][i % 3], i * .7)}`)).join(''),
 
-    wings: wing() + `<g transform="translate(200 0) scale(-1 1)">${wing()}</g>` + twinkle([[20, 20], [180, 26], [12, 150], [188, 140]], '#d9b8ff'),
+    wings: wingDefs + wing() + `<g transform="translate(200 0) scale(-1 1)">${wing()}</g>`,
 
     butterfly: `<path d="M62 30C8 62 12 162 92 180C130 189 165 172 178 142C150 168 104 176 70 158C24 132 24 66 62 30Z" fill="#6b3fd4" opacity=".85"/>` +
       spin(rep(14, i => at(i * 26, 80 + (i % 3) * 5, `<g>${fade(1.6 + i % 4 * .4, i * .3)}${star('#e6d5ff', 3 + i % 3)}</g>`)), 40) +
@@ -3483,7 +3507,6 @@ updateTimer();
   const extra = {
     polar: [2.1, lid(73.2, 23.6, 6.8, 7, '#e9e7e8') + lid(127, 23.6, 6.8, 7, '#e9e7e8')],
     bones: [1.51, [[47, 36], [146, 28], [83, 13], [98, 15]].map(([x, y], i) => glow(x, y, i)).join('')],
-    dragon: [1.9, lid(150, 40, 6, 4, '#c97a00') + twinkle([[50, 30], [170, 120], [40, 150], [120, 175]], '#ffe58a')],
     halo: [1.87, twinkle([[100, 6], [20, 80], [182, 90], [55, 160], [150, 160]], '#fff')],
     spikes: [1.65, [[41, 54, 17, 12], [146, 54, 17, 17], [53, 155, 18, 18], [145, 152, 18, 19], [125, 18, 11, 7], [33, 82, 7, 7]].map(([x, y, a, b], i) => lid(x, y, a, b, '#16121c', i * .12)).join('')]
   };
@@ -3492,9 +3515,8 @@ updateTimer();
     probe.className = 'nf-' + k;
     const src = getComputedStyle(probe).getPropertyValue('--img').match(/data:image\/webp;base64,[^)"']+/)?.[0];
     if (!src) return '';
-    const float = k === 'halo' || k === 'dragon' ? anim('translate', '0 0;0 -3;0 0', 3.5) : anim('translate', '0 0;0 -1.2;0 0', 3);
+    const float = k === 'halo' ? anim('translate', '0 0;0 -3;0 0', 3.5) : anim('translate', '0 0;0 -1.2;0 0', 3);
     let body = `<g>${float}<image href="${src}" width="200" height="200"/>${over}</g>`;
-    if (k === 'dragon') body = `<g transform="translate(3 15)"><g>${anim('rotate', '0 97 85;360 97 85', 10)}<image href="${src}" width="200" height="200"/>${over}</g></g>`;
     if (k === 'halo') {
       const clip = (id, d) => `<clipPath id="${id}"><path d="${d}"/></clipPath>`;
       const flap = (id, a, px) => `<g>${anim('rotate', `0 ${px} 66;${a} ${px} 66;0 ${px} 66`, 2.2)}<use href="#pic" clip-path="url(#${id})"/></g>`;
@@ -3505,7 +3527,9 @@ updateTimer();
     return `.has-frame.nf-${k}{--s:${size};--img:url("data:image/svg+xml,${encodeURIComponent(svg)}")}`;
   }).join('\n');
   probe.remove();
-  document.head.append(Object.assign(document.createElement('style'), { textContent: css + '\n' + pictures }));
+  // Dragon is an animated picture with a see-through background (upload dragon.webp and dragon-still.webp next to this file)
+  const dragonCss = `.has-frame.nf-dragon{--img:url("${still ? 'dragon-still.webp' : 'dragon.webp'}?v=1")}`;
+  document.head.append(Object.assign(document.createElement('style'), { textContent: css + '\n' + pictures + '\n' + dragonCss }));
 })();
 
 /* ===== feedback.js: people write to the admin, the admin replies or deletes. Needs nightowl_feedback.sql ===== */
