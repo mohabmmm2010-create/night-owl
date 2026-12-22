@@ -331,5 +331,16 @@ html:has(#authOverlay:not([hidden])),html:has(#authOverlay:not([hidden])) body{o
   .lg[data-mode=signup] .lg-or{margin:12px 0 10px}
 }
 </style>
+<!-- NightOwl: taller white area on sign-up, still no scrolling -->
+<style>
+@media (max-width:899px) and (orientation:portrait) and (max-height:820px){
+  .lg[data-mode=signup]{--top:clamp(60px,calc(100dvh - 476px),260px)}
+  .lg[data-mode=signup] .lg-mark{width:clamp(40px,calc((100dvh - 476px) * .38),88px);height:clamp(40px,calc((100dvh - 476px) * .38),88px)}
+}
+@media (max-width:899px) and (orientation:portrait) and (min-height:821px){
+  .lg[data-mode=signup]{--top:clamp(128px,calc(100dvh - 610px),300px)}
+  .lg[data-mode=signup] .lg-mark{width:88px;height:88px}
+}
+</style>
 </body>
 </html>
