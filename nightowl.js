@@ -13,7 +13,14 @@ window.NIGHTOWL_SUPABASE_ANON_KEY = "sb_publishable_1j7qrWgZpg1-r0ID7aLHJA_WN5i4
   const url = window.NIGHTOWL_SUPABASE_URL;
   const key = window.NIGHTOWL_SUPABASE_ANON_KEY;
   const configured = !!(window.supabase && url && key && !url.includes("YOUR_") && !key.includes("YOUR_"));
-  const client = configured ? window.supabase.createClient(url, key) : null;
+  // "Remember me": on = session survives closing the browser; off = it lives only in this tab
+  const keep = () => { try { return localStorage.getItem('nightowl-remember') !== '0'; } catch { return true; } };
+  const authStore = {
+    getItem: k => { try { return localStorage.getItem(k) ?? sessionStorage.getItem(k); } catch { return null; } },
+    setItem: (k, v) => { try { const [on, off] = keep() ? [localStorage, sessionStorage] : [sessionStorage, localStorage]; on.setItem(k, v); off.removeItem(k); } catch {} },
+    removeItem: k => { try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch {} }
+  };
+  const client = configured ? window.supabase.createClient(url, key, { auth: { storage: authStore } }) : null;
   let user = null, profileName = "Student", roomChannel = null, currentRoom = null, presence = {}, peopleTicker = null, profiles = {}, peopleSig = '', seenPv = {}, myPv = 0, tasksTimer = null;
   let pendingRoom = (location.hash.match(/^#room=([0-9a-fA-F-]{36})$/) || [])[1] || null;
   const $ = id => document.getElementById(id);
@@ -36,10 +43,10 @@ window.NIGHTOWL_SUPABASE_ANON_KEY = "sb_publishable_1j7qrWgZpg1-r0ID7aLHJA_WN5i4
       try{
         const {data:{session}} = await client.auth.getSession();
         if(session) await this.setUser(session.user);
-        else $('authOverlay').hidden=false;
+        else { $('authOverlay').hidden=true; this.paintGuest(); } // guest: the app opens without an account
       }catch(err){
         console.warn('NightOwl auth init:', err);
-        $('authOverlay').hidden=false;
+        $('authOverlay').hidden=true; this.paintGuest();
       }
 
       client.auth.onAuthStateChange((_event, session) => {
@@ -51,7 +58,7 @@ window.NIGHTOWL_SUPABASE_ANON_KEY = "sb_publishable_1j7qrWgZpg1-r0ID7aLHJA_WN5i4
           setTimeout(() => {
             user = null; profileName = 'Student';
             if(_event === 'SIGNED_OUT') this.clearLocal();
-            $('authOverlay').hidden = false;
+            if(_event === 'SIGNED_OUT') $('authOverlay').hidden = false;
             this.leaveRoom();
             this.updateAccount();
             document.dispatchEvent(new Event('nightowl:auth'));
@@ -62,7 +69,11 @@ window.NIGHTOWL_SUPABASE_ANON_KEY = "sb_publishable_1j7qrWgZpg1-r0ID7aLHJA_WN5i4
 
     bindUI(){
       $('authForm')?.addEventListener('submit', e => this.submitAuth(e));
-      $('authSwitch')?.addEventListener('click', () => this.toggleAuth());
+      document.querySelectorAll('#authForm [data-mode]').forEach(b => b.addEventListener('click', () => this.toggleAuth(b.dataset.mode)));
+      document.querySelectorAll('#authForm [data-provider]').forEach(b => b.addEventListener('click', () => this.oauth(b.dataset.provider)));
+      // guests are automatic: the login screen is only there if someone chooses it, and Esc leaves it
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && !user && !$('authOverlay').hidden) { $('authOverlay').hidden = true; $('authError').textContent = ''; } });
+      if($('authRemember')) $('authRemember').checked = keep();
       $('closeRoom')?.addEventListener('click', () => this.leaveRoom());
       $('roomMessageForm')?.addEventListener('submit', e => this.sendMessage(e));
       $('crForm')?.addEventListener('submit', e => this.submitRoom(e));
@@ -90,7 +101,7 @@ window.NIGHTOWL_SUPABASE_ANON_KEY = "sb_publishable_1j7qrWgZpg1-r0ID7aLHJA_WN5i4
     async setUser(u){
       user = u;
       const meta = u.user_metadata || {};
-      profileName = meta.display_name || u.email?.split('@')[0] || 'Student';
+      profileName = String(meta.display_name || meta.full_name || meta.name || u.email?.split('@')[0] || 'Student').trim().slice(0, 30) || 'Student';
       $('authOverlay').hidden = true;
       await client.from('profiles').upsert({id:u.id, display_name:profileName}, {onConflict:'id', ignoreDuplicates:true});
       await this.fetchProfiles([u.id], true);
@@ -119,51 +130,78 @@ window.NIGHTOWL_SUPABASE_ANON_KEY = "sb_publishable_1j7qrWgZpg1-r0ID7aLHJA_WN5i4
       else{ delete ta.dataset.uid; ta.textContent = 'M'; ta.style.backgroundImage = ''; ta.classList.remove('has-img'); }
     },
 
+    paintGuest(){
+      const guest = configured && !user;
+      document.body.classList.toggle('guest', guest);
+      // a guest who was sitting on a members-only page goes back to Overview
+      if(guest && document.querySelector('.nav-item.active[data-members]')) document.querySelector('.nav-item[data-view="overview"]')?.click();
+    },
     updateAccount(){
+      this.paintGuest();
       const profile = document.querySelector('.profile');
       this.paintTop();
       const pc = $('pwCard'); if(pc) pc.hidden = !user;
       if(!profile) return;
-      profile.innerHTML = `<span class="avatar"${user ? ` data-uid="${user.id}"` : ''}>${this.safe(user ? profileName[0]?.toUpperCase()||'S' : 'M')}</span><span><b>${this.safe(user ? profileName : 'My workspace')}</b></span><span class="profile-more">•••</span>`;
+      profile.innerHTML = `<span class="avatar"${user ? ` data-uid="${user.id}"` : ''}>${this.safe(user ? profileName[0]?.toUpperCase()||'S' : configured ? 'G' : 'M')}</span><span><b>${this.safe(user ? profileName : configured ? 'Guest' : 'My workspace')}</b></span><span class="profile-more">•••</span>`;
       if(user) this.paintAv(profile.querySelector('.avatar'));
     },
 
-    toggleAuth(){
-      const signup = $('authTitle').dataset.mode !== 'signup';
-      $('authTitle').dataset.mode = signup ? 'signup' : 'signin';
-      $('authTitle').innerHTML = signup ? 'Create your <span>space.</span>' : 'Welcome <span>back.</span>';
-      $('authSubtitle').textContent = signup ? 'Create an account to save your progress and study with others.' : 'Sign in to sync your progress and join study rooms.';
-      $('nameLabel').hidden = !signup; $('authName').hidden = !signup; $('authName').required = signup;
+    toggleAuth(mode){
+      const o = $('authOverlay'), signup = mode ? mode === 'signup' : o.dataset.mode !== 'signup';
+      o.dataset.mode = signup ? 'signup' : 'signin';
+      document.querySelectorAll('#authForm [data-mode]').forEach(b => { b.setAttribute('aria-selected', String((b.dataset.mode === 'signup') === signup)); b.tabIndex = (b.dataset.mode === 'signup') === signup ? 0 : -1; });
+      $('authSubmit').textContent = signup ? 'Sign up' : 'Login';
       $('authPassword').autocomplete = signup ? 'new-password' : 'current-password';
-      $('authSubmit').textContent = signup ? 'Create account' : 'Sign in';
-      $('authSwitchText').textContent = signup ? 'Already have an account?' : 'New to NightOwl?';
-      $('authSwitch').textContent = signup ? 'Sign in' : 'Create account';
-      const e = $('authError'); if(e) e.textContent = '';
+      const e = $('authError'); if(e){ e.textContent = ''; e.classList.remove('ok'); }
     },
 
     async submitAuth(e){
       e.preventDefault();
-      if(!client){ const el = $('authError'); if(el) el.textContent = 'Cloud sync is not configured.'; return; }
+      const errEl = $('authError');
+      const say = (m, ok) => { if(errEl){ errEl.classList.toggle('ok', !!ok); errEl.textContent = m; } return false; };
+      say('');
+      if(!client) return say('Cloud sync is not configured.');
+      const signup = $('authOverlay').dataset.mode === 'signup';
+      const email = $('authEmail').value.trim(), password = $('authPassword').value, name = $('authName').value.trim(), phone = $('authPhone').value.trim();
+      if(signup && !/^\+?[0-9 -]{8,20}$/.test(phone)) return say('Enter a valid phone number.');
+      if(signup && name.length < 2) return say('Choose a username (at least 2 characters).');
+      if(!/^\S+@\S+\.\S+$/.test(email)) return say('Enter a valid email address.');
+      if(!password) return say('Enter your password.');
+      if(signup && password.length < 6) return say('The password must be at least 6 characters.');
+      if(signup && password !== $('authConfirm').value) return say('The passwords do not match.');
       const submit = $('authSubmit');
       submit.disabled = true;
-      const errEl = $('authError'); if(errEl) errEl.textContent = '';
+      try{ localStorage.setItem('nightowl-remember', $('authRemember')?.checked === false ? '0' : '1'); }catch{}
       try{
-        const email = $('authEmail').value.trim(), password = $('authPassword').value;
-        const signup = $('authTitle').dataset.mode === 'signup';
         const result = signup
-          ? await client.auth.signUp({email, password, options:{data:{display_name: $('authName').value.trim() || 'Student'}}})
+          ? await client.auth.signUp({email, password, options:{data:{display_name: name || 'Student', phone}}})
           : await client.auth.signInWithPassword({email, password});
         if(result.error) throw result.error;
+        $('authPassword').value = ''; $('authConfirm').value = '';
         if(signup && !result.data.session){
-          if(errEl) errEl.textContent = 'Check your email to confirm your account, then sign in.';
+          this.toggleAuth('signin');
+          say('Check your email to confirm your account, then log in.', true);
         }else if(signup){
           toast('Account created. Welcome to NightOwl!');
         }
       }catch(err){
-        const el = $('authError'); if(el) el.textContent = err.message || 'Could not authenticate.';
+        say(err.message || 'Could not authenticate.');
       }finally{
         submit.disabled = false;
       }
+    },
+
+    // Google / Facebook / Discord: Supabase sends the person to the provider and back to this page
+    async oauth(provider){
+      const errEl = $('authError'), btns = document.querySelectorAll('#authForm [data-provider]');
+      const say = m => { if(errEl){ errEl.classList.remove('ok'); errEl.textContent = m; } };
+      say('');
+      if(!client) return say('Cloud sync is not configured.');
+      // the page reloads after the provider, so keep "Remember me" and skip the landing page for the return trip
+      try{ localStorage.setItem('nightowl-remember', $('authRemember')?.checked === false ? '0' : '1'); localStorage.setItem('nightowl-entered', '1'); }catch{}
+      btns.forEach(b => b.disabled = true);
+      const {error} = await client.auth.signInWithOAuth({provider, options:{redirectTo: location.origin + location.pathname}});
+      if(error){ btns.forEach(b => b.disabled = false); say(error.message || 'Could not sign in with ' + provider + '.'); }
     },
 
     async changePassword(e){
@@ -215,20 +253,35 @@ window.NIGHTOWL_SUPABASE_ANON_KEY = "sb_publishable_1j7qrWgZpg1-r0ID7aLHJA_WN5i4
       if(!user) return;
       const {data, error} = await client.from('tasks').select('*').order('created_at', {ascending:false});
       if(error){ console.warn(error.message); return; }
-      window.data.tasks = data.map(t => ({id:t.id, title:t.title, subject:t.subject, done:t.done, cloud:true}));
+      const old = new Map((window.data.tasks || []).map(t => [String(t.id), t])); // keep extras if the database has no such columns yet
+      window.data.tasks = data.map(t => { const o = old.get(String(t.id)) || {}; return {id:t.id, title:t.title, subject:t.subject, done:t.done, cloud:true, status:t.status ?? o.status, priority:t.priority ?? o.priority, due:t.due_date ?? o.due ?? null, subs:t.subtasks ?? o.subs ?? [], focus:t.focus_min ?? o.focus ?? 0}; });
       window.store.save(window.data);
+    },
+
+    taskExtra(task){
+      return {status: task.done ? 'done' : task.status === 'doing' ? 'doing' : 'todo', priority: task.priority || 'med', due_date: task.due || null, subtasks: task.subs || [], focus_min: Math.round(task.focus || 0)};
+    },
+    // columns added by nightowl_tasks_v2.sql: until it is run, fall back to the basic fields
+    noCols(error){
+      if(!/42703|PGRST204|schema cache|does not exist/.test((error.code || '') + (error.message || ''))) return false;
+      if(!this.tasksBasic){ this.tasksBasic = true; toast('Run nightowl_tasks_v2.sql in Supabase to save priority, steps and due dates online.'); }
+      return true;
     },
 
     async saveTask(task){
       if(!user) return false;
-      const {data, error} = await client.from('tasks').insert({user_id:user.id, title:task.title, subject:task.subject, done:task.done}).select().single();
-      if(error){ toast(error.message); return false; }
-      task.id = data.id; task.cloud = true; return true;
+      const base = {user_id:user.id, title:task.title, subject:task.subject, done:task.done}, ins = v => client.from('tasks').insert(v).select().single();
+      let res = await ins(this.tasksBasic ? base : {...base, ...this.taskExtra(task)});
+      if(res.error && !this.tasksBasic && this.noCols(res.error)) res = await ins(base);
+      if(res.error){ toast(res.error.message); return false; }
+      task.id = res.data.id; task.cloud = true; return true;
     },
 
     async updateTask(task){
       if(!user || !task.cloud) return;
-      const {error} = await client.from('tasks').update({done:task.done}).eq('id', task.id);
+      const base = {title:task.title, subject:task.subject, done:task.done}, upd = v => client.from('tasks').update(v).eq('id', task.id);
+      let {error} = await upd(this.tasksBasic ? base : {...base, ...this.taskExtra(task)});
+      if(error && !this.tasksBasic && this.noCols(error)) ({error} = await upd(base));
       if(error) toast(error.message);
     },
 
@@ -255,13 +308,13 @@ window.NIGHTOWL_SUPABASE_ANON_KEY = "sb_publishable_1j7qrWgZpg1-r0ID7aLHJA_WN5i4
     },
 
     createRoom(){
-      if(!user){ toast('Sign in first to create a room.'); return; }
+      if(!user){ toast('Guests can’t create rooms. Sign in to continue.'); return; }
       $('crForm').reset(); $('crError').textContent = '';
       $('crOverlay').hidden = false; $('crName').focus();
     },
 
     async joinRoom(id, name){
-      if(!user){ toast('Sign in to join a live room.'); return; }
+      if(!user){ toast('Guests can’t join study rooms. Sign in to continue.'); return; }
       this.leaveRoom(false);
       currentRoom = id;
       $('activeRoomName').textContent = name;
@@ -960,6 +1013,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   @media (prefers-reduced-motion:reduce){#tnStack .tn-card{animation:none;transition:none}}
 </style>`);
 function navigate(view) {
+  const toTasks = view === 'tasks'; if (toTasks) view = 'stats'; // tasks now live inside Statistics
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === view));
   document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === view));
   document.querySelectorAll('.tab[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === view));
@@ -969,15 +1023,15 @@ function navigate(view) {
     rooms: 'Study rooms',
     friends: 'Friends',
     leaderboard: 'Leaderboard',
-    tasks: 'My tasks',
     stats: 'Statistics',
     cards: 'Surprise cards',
+    plans: 'Plans',
     settings: 'Options'
   })[view];
   $('sidebar').classList.remove('open');
-  if (view === 'tasks' || view === 'overview') renderTasks();
+  if (view === 'stats' || view === 'overview') renderTasks();
   if (view === 'stats') renderStats();
-  window.scrollTo(0, 0);
+  if (toTasks) document.getElementById('tasks')?.scrollIntoView(); else window.scrollTo(0, 0);
   window.glideNav?.();
 }
 document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => navigate(b.dataset.view)));
@@ -1007,27 +1061,96 @@ document.addEventListener('visibilitychange', rollover);
 setInterval(rollover, 60000);
 window.data = data;
 window.store = store;
+/* ---- Tasks: board columns, priority, due date, steps, focus, ••• menu (main page + study room) ---- */
+const TK_PRI = { high: 3, med: 2, low: 1 }, TK_PRI_NAME = { high: 'High', med: 'Medium', low: 'Low' };
+const TK_COLS = [['todo', 'To do', 'Nothing planned yet'], ['doing', 'In progress', 'Drag a task here when you start it'], ['done', 'Done', 'Finished tasks land here']];
+const tkSvg = p => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+const TK_I = {
+  play: tkSvg('<path d="M8 5.500v13L18.500 12z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'),
+  more: tkSvg('<circle cx="5" cy="12" r="1.700" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.700" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.700" fill="currentColor" stroke="none"/>'),
+  steps: tkSvg('<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>'),
+  clock: tkSvg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  grip: tkSvg('<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3"/>')
+};
+let tkMode = 'board', tkFocusId = null, tkFold = true, tkDrag = null;
+try { tkMode = localStorage.getItem('nightowl-taskview') === 'list' ? 'list' : 'board'; } catch {}
+const tkOpen = new Set();
+const tkFind = id => data.tasks.find(t => String(t.id) === String(id));
+const tkStatus = t => t.done ? 'done' : t.status === 'doing' ? 'doing' : 'todo';
+const tkNorm = t => { t.priority = TK_PRI[t.priority] ? t.priority : 'med'; t.subs = Array.isArray(t.subs) ? t.subs : []; t.focus = +t.focus || 0; t.status = tkStatus(t); return t; };
+const tkSort = list => list.slice().sort((a, b) => TK_PRI[b.priority] - TK_PRI[a.priority] || (a.due || '9999').localeCompare(b.due || '9999'));
+const tkTime = m => m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;
+function tkDue(t) {
+  if (!t.due) return null;
+  const today = dayKey(), tomorrow = dayKey(new Date(Date.now() + 864e5)), label = new Date(t.due + 'T00:00').toLocaleDateString('en', { month: 'short', day: 'numeric' });
+  if (t.done) return { cls: '', txt: label };
+  if (t.due < today) return { cls: 'late', txt: 'Overdue · ' + label };
+  if (t.due === today) return { cls: 'today', txt: 'Today' };
+  if (t.due === tomorrow) return { cls: 'soon', txt: 'Tomorrow' };
+  return { cls: '', txt: label };
+}
+function tkCard(t) {
+  const due = tkDue(t), n = t.subs.length, d = t.subs.filter(s => s.d).length, esc = escapeHtml;
+  const steps = tkOpen.has(String(t.id)) ? `<div class="tk-subs">${t.subs.map((s, i) => `<label class="tk-step ${s.d ? 'on' : ''}"><input type="checkbox" data-step="${t.id}|${i}" ${s.d ? 'checked' : ''}><span>${esc(s.t)}</span><button type="button" data-stepdel="${t.id}|${i}" aria-label="Remove step">✕</button></label>`).join('')}<form class="tk-add" data-stepadd="${t.id}"><input maxlength="60" placeholder="Add a step…" aria-label="Add a step" autocomplete="off"><button aria-label="Add step">＋</button></form></div>` : '';
+  return `<div class="tk ${t.done ? 'done' : ''} ${String(t.id) === tkFocusId ? 'now' : ''}" data-tk="${t.id}">
+    <span class="tk-grip" draggable="true" title="Drag to another column" aria-hidden="true">${TK_I.grip}</span>
+    <div class="tk-body">
+      <div class="tk-top"><input class="task-check" type="checkbox" data-task="${t.id}" ${t.done ? 'checked' : ''} aria-label="Mark as done"><b class="tk-title">${esc(t.title)}</b>
+        <button type="button" class="tk-btn" data-focus="${t.id}" title="Focus on this task" aria-label="Focus on this task">${TK_I.play}</button>
+        <button type="button" class="tk-btn" data-tkmenu="${t.id}" title="More options" aria-label="More options">${TK_I.more}</button></div>
+      <div class="tk-meta"><span class="tk-chip pri ${t.priority}">${TK_PRI_NAME[t.priority]}</span><span class="tk-chip">${esc(t.subject)}</span>${due ? `<span class="tk-chip due ${due.cls}">${due.txt}</span>` : ''}<button type="button" class="tk-chip steps" data-steps="${t.id}">${TK_I.steps}${n ? `${d}/${n}` : 'Steps'}</button>${t.focus ? `<span class="tk-chip">${TK_I.clock}${tkTime(t.focus)}</span>` : ''}</div>
+      ${n ? `<div class="tk-bar"><i style="width:${Math.round(d / n * 100)}%"></i></div>` : ''}${steps}
+    </div></div>`;
+}
+function tkBoard(list, mode) {
+  const cols = TK_COLS.map(([k, name, hint]) => {
+    const items = tkSort(list.filter(t => t.status === k)), room = mode === 'room', fold = room && k === 'done' && tkFold;
+    return `<section class="tk-col ${k} ${fold ? 'folded' : ''}" data-col="${k}"><header ${room && k === 'done' ? 'data-fold tabindex="0" role="button" title="Show or hide finished tasks"' : ''}><i class="tk-dot ${k}"></i><span>${name}</span><b>${items.length}</b></header>${fold ? '' : `<div class="tk-cards">${items.length ? items.map(tkCard).join('') : `<p class="tk-hint">${hint}</p>`}</div>`}</section>`;
+  }).join('');
+  return `<div class="tk-board ${mode}">${cols}</div>`;
+}
+// save a changed task everywhere
+function tkSave(t, stats) { store.save(data); window.NightOwlCloud?.updateTask(t); renderTasks(); if (stats) renderStats(); }
+function tkMove(t, st) { t.status = st; t.done = st === 'done'; if (t.done && String(t.id) === tkFocusId) tkFocusId = null; tkSave(t, true); }
+function tkAdd(task) {
+  data.tasks.unshift(tkNorm(task)); store.save(data); renderTasks();
+  if (window.NightOwlCloud?.user) {
+    window.NightOwlCloud.saveTask(task).then(ok => {
+      if (ok && task.removed) window.NightOwlCloud.deleteTask(task); // removed while it was still saving
+      if (ok) { store.save(data); renderTasks(); }
+    });
+  }
+}
+function tkPaintNow() {
+  const t = tkFocusId && tkFind(tkFocusId); if (!t) tkFocusId = null;
+  ['tkNow', 'rsNow'].forEach(id => { const el = $(id); if (!el) return; el.hidden = !t; if (t) el.innerHTML = `<span>Focusing on</span><b>${escapeHtml(t.title)}</b><button type="button" data-unfocus aria-label="Stop focusing on this task">✕</button>`; });
+}
+function tkFocus(id) {
+  const t = tkFind(id); if (!t) return;
+  tkFocusId = String(t.id);
+  if (tkStatus(t) !== 'doing') tkMove(t, 'doing'); else renderTasks();
+  if (!window.NightOwlTimer.running()) $('startPause').click();
+}
+// minutes of a saved session go to the task being focused on
+function tkCredit(min) {
+  const t = tkFocusId && tkFind(tkFocusId); tkFocusId = null;
+  if (t) { t.focus += min; store.save(data); window.NightOwlCloud?.updateTask(t); renderTasks(); } else tkPaintNow();
+}
+
 window.renderTasks = renderTasks;
 window.renderStats = renderStats;
 function renderTasks() {
+  data.tasks.forEach(tkNorm);
   const pending = data.tasks.filter(t => !t.done), completed = data.tasks.filter(t => t.done);
   $('taskCount').innerHTML = `${completed.length}<span> / <i id="allTaskCount">${data.tasks.length}</i></span>`;
   $('allTaskCount').textContent = data.tasks.length;
   $('taskSummary').textContent = `${pending.length} remaining · ${completed.length} completed`;
-  const row = t => `<div class="task-row ${t.done ? 'done' : ''}"><input class="task-check" type="checkbox" data-task="${t.id}" ${t.done ? 'checked' : ''}><div class="task-copy"><b>${escapeHtml(t.title)}</b><small>${escapeHtml(t.subject)} · ${t.done ? 'Completed' : 'To do'}</small></div><button type="button" class="task-del" data-del="${t.id}" aria-label="Remove task"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></div>`;
-  $('overviewTasks').innerHTML = data.tasks.length ? data.tasks.slice(0, 4).map(row).join('') : '<div class="empty">No tasks yet. Add your first task.</div>';
-  $('allTasks').innerHTML = data.tasks.length ? data.tasks.map(row).join('') : '<div class="empty">Your list is clear. Add something you want to accomplish.</div>';
-  document.querySelectorAll('[data-task]').forEach(c => c.addEventListener('change', () => {
-    const t = data.tasks.find(x => x.id === c.dataset.task);
-    if (t) {
-      t.done = c.checked;
-      store.save(data);
-      window.NightOwlCloud?.updateTask(t);
-      renderTasks();
-      renderStats();
-    }
-  }));
+  document.querySelectorAll('[data-tkview]').forEach(b => b.classList.toggle('on', b.dataset.tkview === tkMode));
+  const row = t => `<div class="task-row ${t.done ? 'done' : ''}"><input class="task-check" type="checkbox" data-task="${t.id}" ${t.done ? 'checked' : ''}><div class="task-copy"><b>${escapeHtml(t.title)}</b><small>${escapeHtml(t.subject)} · ${t.done ? 'Completed' : t.status === 'doing' ? 'In progress' : 'To do'}</small></div><button type="button" class="task-del" data-del="${t.id}" aria-label="Remove task"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></div>`;
+  $('overviewTasks').innerHTML = data.tasks.length ? [...tkSort(pending), ...completed].slice(0, 4).map(row).join('') : '<div class="empty">No tasks yet. Add your first task.</div>';
+  $('allTasks').innerHTML = data.tasks.length ? tkBoard(data.tasks, tkMode) : '<div class="empty">Your list is clear. Add something you want to accomplish.</div>';
   window.renderRoomTasks?.();
+  tkPaintNow();
   document.dispatchEvent(new Event('nightowl:tasks'));
 }
 document.head.insertAdjacentHTML('beforeend', `<style>
@@ -1059,20 +1182,8 @@ $('taskForm').addEventListener('submit', e => {
   e.preventDefault();
   const title = $('newTask').value.trim();
   if (!title) return;
-  const task = { id: uid(), title, subject: $('taskSubject').value, done: false };
-  data.tasks.unshift(task);
-  store.save(data);
-  $('newTask').value = '';
-  renderTasks();
-  if (window.NightOwlCloud?.user) {
-    window.NightOwlCloud.saveTask(task).then(ok => {
-      if (ok && task.removed) window.NightOwlCloud.deleteTask(task); // removed while it was still saving
-      if (ok) {
-        store.save(data);
-        renderTasks();
-      }
-    });
-  }
+  tkAdd({ id: uid(), title, subject: $('taskSubject').value, done: false, status: 'todo', priority: $('taskPriority').value, due: $('taskDue').value || null, subs: [], focus: 0 });
+  $('newTask').value = ''; $('taskPriority').value = 'med'; $('taskDue').value = '';
   toast('Task added to your list ✦');
 });
 /* ---- Focus stopwatch (counts up) ---- */
@@ -1090,11 +1201,13 @@ function updateTimer() {
   if (rd) rd.textContent = s >= 3600 ? clock(s) : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 window.NightOwlTimer = { secs: () => secs(), running: () => running };
+const ROOM_PLAY = '<svg class="emo" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.600 5.600v12.800L18.400 12z" fill="currentColor" stroke="currentColor" stroke-width="2.600" stroke-linejoin="round"/></svg>';
+const ROOM_PAUSE = '<svg class="emo" viewBox="0 0 24 24" aria-hidden="true"><rect x="5.800" y="4.200" width="4.200" height="15.600" rx="1.500" fill="currentColor" stroke="none"/><rect x="14" y="4.200" width="4.200" height="15.600" rx="1.500" fill="currentColor" stroke="none"/></svg>';
 function setUi() {
   $('startPause').textContent = running ? 'Pause' : (elapsed ? 'Resume' : 'Start');
   $('timerCaption').textContent = running ? 'FOCUSING' : (elapsed ? 'PAUSED' : 'READY');
   const rb = $('sharedTimerStart');
-  if (rb) rb.textContent = running ? '❚❚' : '▶';
+  if (rb) rb.innerHTML = running ? ROOM_PAUSE : ROOM_PLAY; // solid, rounded play / pause
   document.dispatchEvent(new Event('nightowl:timer'));
 }
 function pause() {
@@ -1141,6 +1254,7 @@ $('finishTimer').addEventListener('click', () => {
   };
   data.sessions.push(session);
   store.save(data);
+  tkCredit(minutes);
   if (window.NightOwlCloud?.user) window.NightOwlCloud.saveSession(session);
   toast(`Saved ${minutes} min of focus ✦`);
   renderStats();
@@ -1282,11 +1396,12 @@ updateTimer();
 (() => {
   const landing = $('landing'), KEY = 'nightowl-entered';
   const enter = () => { try { localStorage.setItem(KEY, '1'); } catch {} landing.hidden = true; document.body.classList.remove('on-landing'); };
+  const login = () => { const c = window.NightOwlCloud; if (c?.configured && !c.user) $('authOverlay').hidden = false; };
   const show = () => { landing.hidden = false; landing.scrollTop = 0; document.body.classList.add('on-landing'); };
   let entered = false; try { entered = !!localStorage.getItem(KEY); } catch {}
   if (/^#room=/.test(location.hash)) entered = true;
   if (entered) landing.hidden = true; else document.body.classList.add('on-landing');
-  document.querySelectorAll('[data-enter]').forEach(b => b.addEventListener('click', enter));
+  document.querySelectorAll('[data-enter]').forEach(b => b.addEventListener('click', () => { enter(); if (b.hasAttribute('data-signin')) login(); }));
   document.querySelector('.sidebar .brand').addEventListener('click', e => { e.preventDefault(); show(); });
   const els = landing.querySelectorAll('.reveal');
   if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); } }), { root: landing, threshold: .12 }); els.forEach(el => io.observe(el)); }
@@ -1365,19 +1480,118 @@ updateTimer();
 
 /* ---- Tasks inside the study room ---- */
 (() => {
-  const list = $('roomTasks');
   window.renderRoomTasks = () => {
+    const list = $('roomTasks'); if (!list) return;
+    data.tasks.forEach(tkNorm);
     const done = data.tasks.filter(t => t.done).length;
     $('rtCount').textContent = data.tasks.length ? `${done}/${data.tasks.length}` : '';
-    list.innerHTML = data.tasks.length ? data.tasks.map(t => `<label class="rt ${t.done ? 'done' : ''}"><input type="checkbox" data-rtask="${t.id}" ${t.done ? 'checked' : ''}><span>${escapeHtml(t.title)}</span><small>${escapeHtml(t.subject)}</small><button type="button" class="task-del" data-del="${t.id}" aria-label="Remove task"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></label>`).join('') : '<div class="empty">No tasks yet. Add your first one above.</div>';
+    list.innerHTML = data.tasks.length ? tkBoard(data.tasks, 'room') : '<div class="empty">No tasks yet. Add your first one above.</div>';
   };
-  list.addEventListener('change', e => { const c = e.target.closest('[data-rtask]'); if (!c) return; const t = data.tasks.find(x => x.id === c.dataset.rtask); if (t) { t.done = c.checked; store.save(data); window.NightOwlCloud?.updateTask(t); renderTasks(); renderStats(); } });
   $('roomTaskForm').addEventListener('submit', e => {
     e.preventDefault(); const v = $('roomTaskInput').value.trim(); if (!v) return;
     const tag = $('rsTag').value; $('newTask').value = v; $('taskSubject').value = ['Mathematics', 'Science', 'English', 'Computer science'].includes(tag) ? tag : 'General';
+    $('taskPriority').value = 'med'; $('taskDue').value = '';
     $('taskForm').requestSubmit(); $('roomTaskInput').value = '';
   });
   window.renderRoomTasks();
+})();
+
+/* ---- Task actions: one set of listeners for the Tasks page and the room ---- */
+(() => {
+  const menuClose = () => document.getElementById('tkMenu')?.remove();
+  let openedAt = 0;
+  function menuOpen(btn) {
+    menuClose();
+    const t = tkFind(btn.dataset.tkmenu); if (!t) return;
+    const item = (label, attrs, cls = '') => `<button type="button" role="menuitem" class="${cls}" ${attrs}>${label}</button>`;
+    const m = document.createElement('div'); m.id = 'tkMenu'; m.className = 'tk-menu'; m.setAttribute('role', 'menu'); m.dataset.id = t.id;
+    m.innerHTML = item('Edit', 'data-mact="edit"') + item('Duplicate', 'data-mact="dup"')
+      + TK_COLS.filter(c => c[0] !== tkStatus(t)).map(c => item('Move to ' + c[1], `data-mact="move" data-to="${c[0]}"`)).join('')
+      + item('Delete', `data-del="${t.id}"`, 'danger');
+    document.body.append(m); openedAt = Date.now();
+    const r = btn.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+    m.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + 'px';
+    m.style.top = (r.bottom + h + 8 > innerHeight ? Math.max(8, r.top - h - 4) : r.bottom + 4) + 'px';
+  }
+  function editOpen(t) {
+    let d = $('tkEdit');
+    if (!d) {
+      d = document.createElement('dialog'); d.id = 'tkEdit'; d.className = 'tk-dialog';
+      d.innerHTML = `<form id="tkEditForm"><h3>Edit task</h3><label>Task<input id="tkeTitle" maxlength="90" required autocomplete="off"></label>
+        <div class="row"><label>Subject<select id="tkeSubject">${$('taskSubject').innerHTML}</select></label><label>Priority<select id="tkePri"><option value="high">High</option><option value="med">Medium</option><option value="low">Low</option></select></label></div>
+        <label>Due date<input id="tkeDue" type="date"></label><div class="acts"><button type="button" class="secondary-btn" data-x>Cancel</button><button class="primary-btn">Save</button></div></form>`;
+      document.body.append(d);
+      d.querySelector('[data-x]').onclick = () => d.close();
+      d.addEventListener('click', e => { if (e.target === d) d.close(); });
+      $('tkEditForm').addEventListener('submit', e => {
+        e.preventDefault(); const x = tkFind(d.dataset.id); if (!x) return d.close();
+        const title = $('tkeTitle').value.trim(); if (!title) return;
+        Object.assign(x, { title, subject: $('tkeSubject').value, priority: $('tkePri').value, due: $('tkeDue').value || null });
+        d.close(); tkSave(x);
+      });
+    }
+    d.dataset.id = t.id; $('tkeTitle').value = t.title; $('tkeSubject').value = t.subject; $('tkePri').value = t.priority; $('tkeDue').value = t.due || '';
+    d.showModal();
+  }
+  document.addEventListener('click', e => {
+    const q = s => e.target.closest(s); let b;
+    if ((b = q('[data-mact]'))) {
+      const t = tkFind(q('#tkMenu').dataset.id), a = b.dataset.mact; menuClose(); if (!t) return;
+      if (a === 'edit') editOpen(t);
+      else if (a === 'move') tkMove(t, b.dataset.to);
+      else if (a === 'dup') { tkAdd({ id: uid(), title: t.title, subject: t.subject, done: false, status: 'todo', priority: t.priority, due: t.due, subs: t.subs.map(s => ({ t: s.t, d: false })), focus: 0 }); toast('Task duplicated'); }
+      return;
+    }
+    if (q('#tkMenu')) return menuClose(); // Delete: the remove handler does the work
+    menuClose();
+    if ((b = q('[data-tkmenu]'))) return menuOpen(b);
+    if ((b = q('[data-tkview]'))) { tkMode = b.dataset.tkview; try { localStorage.setItem('nightowl-taskview', tkMode); } catch {} return renderTasks(); }
+    if ((b = q('[data-focus]'))) return tkFocus(b.dataset.focus);
+    if (q('[data-unfocus]')) { tkFocusId = null; return renderTasks(); }
+    if ((b = q('[data-fold]'))) { tkFold = !tkFold; return renderTasks(); }
+    if ((b = q('[data-steps]'))) {
+      const id = b.dataset.steps; tkOpen.has(id) ? tkOpen.delete(id) : tkOpen.add(id); renderTasks();
+      document.querySelector(`[data-stepadd="${id}"] input`)?.focus(); return;
+    }
+    if ((b = q('[data-stepdel]'))) {
+      e.preventDefault(); const [id, i] = b.dataset.stepdel.split('|'), t = tkFind(id);
+      if (t) { t.subs.splice(+i, 1); tkSave(t); } return;
+    }
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') menuClose();
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[data-fold]')) { e.preventDefault(); tkFold = !tkFold; renderTasks(); }
+  });
+  addEventListener('scroll', () => { if (Date.now() - openedAt > 250) menuClose(); }, true); addEventListener('resize', menuClose);
+  document.addEventListener('change', e => {
+    let c = e.target.closest?.('[data-task]');
+    if (c) { const t = tkFind(c.dataset.task); if (t) tkMove(t, c.checked ? 'done' : 'todo'); return; }
+    c = e.target.closest?.('[data-step]');
+    if (c) { const [id, i] = c.dataset.step.split('|'), t = tkFind(id); if (t?.subs[+i]) { t.subs[+i].d = c.checked; tkSave(t); } }
+  });
+  document.addEventListener('submit', e => {
+    const f = e.target.closest?.('[data-stepadd]'); if (!f) return;
+    e.preventDefault(); const t = tkFind(f.dataset.stepadd), v = f.querySelector('input').value.trim();
+    if (!t || !v || t.subs.length >= 20) return;
+    t.subs.push({ t: v, d: false }); tkSave(t);
+    document.querySelector(`[data-stepadd="${t.id}"] input`)?.focus();
+  });
+  // drag a card by its handle to another column
+  document.addEventListener('dragstart', e => {
+    const g = e.target.closest?.('.tk-grip'), c = g?.closest('[data-tk]'); if (!c) return;
+    tkDrag = c.dataset.tk; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', tkDrag);
+    e.dataTransfer.setDragImage(c, 18, 18); c.classList.add('drag');
+  });
+  document.addEventListener('dragend', () => { tkDrag = null; document.querySelectorAll('.tk.drag,.tk-col.over').forEach(x => x.classList.remove('drag', 'over')); });
+  document.addEventListener('dragover', e => { const col = tkDrag && e.target.closest?.('[data-col]'); if (!col) return; e.preventDefault(); col.classList.add('over'); });
+  document.addEventListener('dragleave', e => { const col = e.target.closest?.('[data-col]'); if (col && !col.contains(e.relatedTarget)) col.classList.remove('over'); });
+  document.addEventListener('drop', e => {
+    const col = tkDrag && e.target.closest?.('[data-col]'); if (!col) return;
+    e.preventDefault(); col.classList.remove('over');
+    const t = tkFind(tkDrag); tkDrag = null;
+    if (t && tkStatus(t) !== col.dataset.col) tkMove(t, col.dataset.col);
+  });
+  document.addEventListener('nightowl:timer', tkPaintNow);
 })();
 ;
 
@@ -1406,7 +1620,7 @@ updateTimer();
     <nav class="st-tabs"><i class="st-glide" id="stGlide" aria-hidden="true"></i>${tabs.map(t => `<button type="button" data-tab="${t[0]}">${t[2]}${t[1]}</button>`).join('')}</nav>
     <div class="st-body">
       <section data-pane="general"><p>Theme</p><div class="st-themes">${[['light', '☼'], ['dark', '☾'], ['system', '🖵']].map(([k, i]) => `<button type="button" data-mode="${k}"><i>${i}</i>${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div><div id="stOpts"></div></section>
-      <section data-pane="profile"><div id="stAccount">${row('Name', '', `<span class="st-end"><b id="stName"></b>${pill('stRename', 'Change')}</span>`)}<form id="stNameForm" hidden><input class="auth-input" id="stNameInput" maxlength="40" autocomplete="nickname" aria-label="New name" required /><button type="submit" class="primary-btn" id="stNameSave">Save name</button><p class="auth-error" id="stNameMsg" role="status"></p></form>${row('Email address', 'stEmail')}${row('Phone number', 'stPhone')}${row('Photo and bio', '', pill('stEdit', 'Edit'))}${row('Password', '', pill('stPass', 'Change'))}<div id="stPw" hidden></div>${row('Log out of all devices', '', pill('stOutAll', 'Log out', true))}</div><div id="stGuest">${row('You are not signed in', '', pill('stIn', 'Sign in'))}</div></section>
+      <section data-pane="profile"><div id="stAccount">${row('Name', '', `<span class="st-end"><b id="stName"></b>${pill('stRename', 'Change')}</span>`)}<form id="stNameForm" hidden><input class="auth-input" id="stNameInput" maxlength="40" autocomplete="nickname" aria-label="New name" required /><button type="submit" class="primary-btn" id="stNameSave">Save name</button><p class="auth-error" id="stNameMsg" role="status"></p></form>${row('Email address', 'stEmail')}${row('Photo and bio', '', pill('stEdit', 'Edit'))}${row('Password', '', pill('stPass', 'Change'))}<div id="stPw" hidden></div>${row('Log out of all devices', '', pill('stOutAll', 'Log out', true))}</div><div id="stGuest">${row('You are not signed in', '', pill('stIn', 'Sign in'))}</div></section>
       <section data-pane="data">${row('Export tasks and sessions', '', pill('stExport', 'Export'))}<div id="stReset"></div></section>
       <section data-pane="about"><div class="st-row"><span>NightOwl</span><b>Study and focus together</b></div>${row('Developed by', '', '<b>Mohab</b>')}<p class="muted">Join a study room to focus with others. Save a session with ✓ to count it in your stats and the leaderboard.</p>${FEEDBACK_EMAIL ? row('Feedback', '', `<a class="st-pill" href="mailto:${FEEDBACK_EMAIL}">Send feedback</a>`) : ''}</section>
     </div></div></div>`);
@@ -1445,7 +1659,7 @@ updateTimer();
     const u = user(), wasOpen = !$('stOverlay').hidden;
     $('accMenu').hidden = true; $('sidebar').classList.remove('open'); $('stOverlay').hidden = false;
     $('stAccount').hidden = !u; $('stGuest').hidden = !!u; $('stPw').hidden = true; $('stNameForm').hidden = true;
-    if (u) { $('stName').textContent = C().displayName; $('stEmail').textContent = mask(u.email || ''); $('stPhone').textContent = u.phone || '-'; }
+    if (u) { $('stName').textContent = C().displayName; $('stEmail').textContent = mask(u.email || ''); }
     document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     document.querySelectorAll('[data-pane]').forEach(s => s.hidden = s.dataset.pane !== tab);
     glide(wasOpen);
@@ -1515,7 +1729,7 @@ updateTimer();
 
   document.body.insertAdjacentHTML('beforeend', `<div id="admBox" hidden><div class="adm" role="dialog" aria-modal="true" aria-labelledby="admTitle">
     <header><span class="adm-ico" id="admIco" aria-hidden="true"></span><div><b id="admTitle"></b><small id="admSub"></small></div><button type="button" class="adm-x" id="admClose" aria-label="Close">✕</button></header>
-    <nav class="adm-tabs" role="tablist"><button type="button" class="adm-tab on" role="tab" data-t="users">Users</button><button type="button" class="adm-tab" role="tab" data-t="rooms">Rooms</button><button type="button" class="adm-tab" role="tab" data-t="news">Announcement</button></nav>
+    <nav class="adm-tabs" role="tablist"><button type="button" class="adm-tab on" role="tab" data-t="users">Users</button><button type="button" class="adm-tab" role="tab" data-t="rooms">Rooms</button><button type="button" class="adm-tab" role="tab" data-t="news">Announcement</button><button type="button" class="adm-tab" role="tab" data-t="codes">Codes</button></nav>
     <div class="adm-bar"><input class="auth-input" id="admSearch" type="search" autocomplete="off" aria-label="Search">
       <div class="adm-filters" id="admFilters"><button type="button" class="adm-chip on" data-f="all">All</button><button type="button" class="adm-chip" data-f="staff">Staff</button><button type="button" class="adm-chip" data-f="banned">Banned</button></div></div>
     <div class="adm-list" id="admList"></div><p class="adm-count" id="admNote" hidden></p></div></div>
@@ -1646,10 +1860,11 @@ updateTimer();
 
   async function render() {
     const n = ++run, list = $('admList');
-    $('admSearch').hidden = tab === 'news'; $('admFilters').hidden = tab !== 'users';
+    document.querySelector('.adm-tab[data-t="codes"]').hidden = role !== 'admin';
+    $('admSearch').hidden = tab === 'news' || tab === 'codes'; $('admFilters').hidden = tab !== 'users';
     $('admSearch').placeholder = tab === 'rooms' ? 'Search rooms' : role === 'admin' ? 'Search by name or email' : 'Search by name';
     if (shown !== tab) { list.replaceChildren(empty('Loading…')); note(''); shown = tab; }
-    const rows = await { users, rooms, news: announcement }[tab]();
+    const rows = await { users, rooms, news: announcement, codes: async () => { note(''); return role === 'admin' ? [window.nightGive] : []; } }[tab]();
     if (n === run) list.replaceChildren(...rows);
   }
 
@@ -1725,13 +1940,26 @@ updateTimer();
 (() => {
   const $ = id => document.getElementById(id);
   const P = {
-    overview:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', rooms:'M3 6c4-2 7-1 9 1 2-2 5-3 9-1v13c-4-2-7-1-9 1-2-2-5-3-9-1zM12 7v13',
-    friends:'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-7 12-7 12 0M16 5a3 3 0 0 1 0 6M18 15c2 1 3 2 3 5', leaderboard:'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 4 3 4M17 6h3c0 3-1 4-3 4M12 14v6M8 20h8',
-    tasks:'M4 4h16v16H4zM8 12l3 3 5-6', stats:'M4 20h16M5 20v-7h4v7M10 20V4h4v16M15 20v-11h4v11', cards:'M4 9h16v11H4zM3 6h18v3H3zM12 6v14M12 6C8 1 5 6 12 6c7 0 4-5 0 0', invite:'M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-7 11-7 13-2M19 13v7M15.500 16.500h7', check:'M5 12l5 5 9-10',
-    reset:'M5 12a7 7 0 1 0 2-5M5 3v5h5', scene:'M4 4h16v16H4zM4 17l5-6 5 6 3-3 3 3M16 8h.1', full:'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
-    call:'M5 3h4l2 5-3 2c1 3 3 5 6 6l2-3 5 2v4c0 1-1 2-2 2C10 21 3 14 3 5c0-1 1-2 2-2z', mic:'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3', micOff:'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3M4 4l16 16',
-    cam:'M3 7h12v10H3zM15 10l6-3v10l-6-3', share:'M3 4h18v13H3zM8 21h8M12 14V8M9 11l3-3 3 3', music:'M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3zM20 16a3 3 0 1 1-3-3 3 3 0 0 1 3 3z',
-    chat:'M21 12a9 8 0 0 1-13 7l-5 2 2-5a9 8 0 1 1 16-4z', shield:'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z'
+    overview:'M5.5 3h3.0a2.5 2.5 0 0 1 2.5 2.5v3.0a2.5 2.5 0 0 1-2.5 2.5h-3.0a2.5 2.5 0 0 1-2.5-2.5v-3.0a2.5 2.5 0 0 1 2.5-2.5zM15.5 3h3.0a2.5 2.5 0 0 1 2.5 2.5v3.0a2.5 2.5 0 0 1-2.5 2.5h-3.0a2.5 2.5 0 0 1-2.5-2.5v-3.0a2.5 2.5 0 0 1 2.5-2.5zM5.5 13h3.0a2.5 2.5 0 0 1 2.5 2.5v3.0a2.5 2.5 0 0 1-2.5 2.5h-3.0a2.5 2.5 0 0 1-2.5-2.5v-3.0a2.5 2.5 0 0 1 2.5-2.5zM15.5 13h3.0a2.5 2.5 0 0 1 2.5 2.5v3.0a2.5 2.5 0 0 1-2.5 2.5h-3.0a2.5 2.5 0 0 1-2.5-2.5v-3.0a2.5 2.5 0 0 1 2.5-2.5z',
+    rooms:'M12 7v13M12 7c-1.500-2-4-3-8-3v13c4 0 6.500 1 8 3 1.500-2 4-3 8-3V4c-4 0-6.500 1-8 3z',
+    friends:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2.500 21v-1A5.500 5.500 0 0 1 8 14.500h2A5.500 5.500 0 0 1 15.500 20v1M16 3.200a4 4 0 0 1 0 7.600M18.500 14.700A5.500 5.500 0 0 1 21.500 20v1',
+    leaderboard:'M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0zM7 6H4.500a1 1 0 0 0-1 1v1a3.500 3.500 0 0 0 3.500 3.500M17 6h2.500a1 1 0 0 1 1 1v1a3.500 3.500 0 0 1-3.500 3.500',
+    tasks:'M7.5 3h9.0a4.5 4.5 0 0 1 4.5 4.5v9.0a4.5 4.5 0 0 1-4.5 4.5h-9.0a4.5 4.5 0 0 1-4.5-4.5v-9.0a4.5 4.5 0 0 1 4.5-4.5zM8 12.500l3 3 5-6',
+    stats:'M4 20h16M7 20v-6M12 20V5M17 20v-9',
+    cards:'M5.5 8h13.0a2.5 2.5 0 0 1 2.5 2.5v7.0a2.5 2.5 0 0 1-2.5 2.5h-13.0a2.5 2.5 0 0 1-2.5-2.5v-7.0a2.5 2.5 0 0 1 2.5-2.5zM6.500 8V6.500A2.500 2.500 0 0 1 9 4h6a2.500 2.500 0 0 1 2.500 2.500V8',
+    invite:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2.500 21v-1A5.500 5.500 0 0 1 8 14.500h2A5.500 5.500 0 0 1 15.500 20v1M19 8v6M16 11h6',
+    check:'M4.500 12.500l5 5L19.500 7',
+    reset:'M4 12a8 8 0 1 0 2.500-5.800M4 4v5h5',
+    scene:'M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-10a4 4 0 0 1-4-4v-10a4 4 0 0 1 4-4zM3 16l5-5 4 4 3-3 6 6M15.500 8h.01',
+    full:'M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3',
+    call:'M22 16.900v3a2 2 0 0 1-2.200 2 19.800 19.800 0 0 1-8.600-3.100 19.500 19.500 0 0 1-6-6A19.800 19.800 0 0 1 2.100 4.200 2 2 0 0 1 4.100 2h3a2 2 0 0 1 2 1.700c.1 1 .4 1.900.7 2.800a2 2 0 0 1-.5 2.100L8.100 9.900a16 16 0 0 0 6 6l1.300-1.300a2 2 0 0 1 2.100-.4c.9.300 1.800.6 2.800.7a2 2 0 0 1 1.700 2z',
+    mic:'M12 2a3.500 3.500 0 0 0-3.500 3.500v6a3.500 3.500 0 0 0 7 0v-6A3.500 3.500 0 0 0 12 2zM5 11a7 7 0 0 0 14 0M12 18v4M8.500 22h7',
+    micOff:'M12 2a3.500 3.500 0 0 0-3.500 3.500v6a3.500 3.500 0 0 0 7 0v-6A3.500 3.500 0 0 0 12 2zM5 11a7 7 0 0 0 14 0M12 18v4M8.500 22h7M3 3l18 18',
+    cam:'M5 6h7a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-7a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3zM15 10.500l5.500-3.200a.5.5 0 0 1 .8.4v8.600a.5.5 0 0 1-.8.400L15 13.500',
+    share:'M5.5 4h13.0a2.5 2.5 0 0 1 2.5 2.5v8.0a2.5 2.5 0 0 1-2.5 2.5h-13.0a2.5 2.5 0 0 1-2.5-2.5v-8.0a2.5 2.5 0 0 1 2.5-2.5zM8 21h8M12 17v4M9.500 10.500L12 8l2.500 2.500M12 8v5',
+    music:'M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
+    chat:'M21 11.500a8.500 8.500 0 0 1-12.600 7.400L3 20.500l1.600-4.700A8.500 8.500 0 1 1 21 11.500z',
+    shield:'M12 3l7.500 2.800v5.700c0 4.600-3.100 8.200-7.500 9.500-4.400-1.300-7.500-4.900-7.500-9.500V5.800z'
   };
   const icon = window.nightIcon = n => `<svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
   document.querySelectorAll('.nav-item[data-view]').forEach(b => { const s = b.querySelector('span'); if (s && P[b.dataset.view]) s.innerHTML = icon(b.dataset.view); });
@@ -1767,11 +1995,16 @@ updateTimer();
     const t = new Date();
     const months = Array.from({ length:6 }, (_, i) => {
       const d = new Date(t.getFullYear(), t.getMonth() - 5 + i, 1), k = key(d).slice(0, 7);
-      return { name: d.toLocaleDateString('en', { month:'short' }), v: sum(all.filter(s => s.date.startsWith(k))), g: goal * (i === 5 ? t.getDate() : new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()) };
+      return { name: d.toLocaleDateString('en', { month:'short' }), v: sum(all.filter(s => s.date.startsWith(k))), g: goal * new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() };
     });
-    const max = Math.max(...months.flatMap(m => [m.v, m.g])), x = i => 50 + i * 108, y = v => 190 - v / max * 170;
-    const line = k => months.map((m, i) => i ? `C${x(i) - 54} ${y(months[i-1][k])} ${x(i) - 54} ${y(m[k])} ${x(i)} ${y(m[k])}` : `M${x(0)} ${y(m[k])}`).join('');
-    const chart = `<svg viewBox="0 0 640 220" role="img" aria-label="Monthly focus and target">${[0, .5, 1].map(f => `<path class="gl" d="M45 ${y(max * f)}H600"/><text x="0" y="${y(max * f) + 4}">${Math.round(max * f / 60)}h</text>`).join('')}<path class="lv" d="${line('v')}"/><path class="lg" d="${line('g')}"/>${months.map((m, i) => `<g><rect x="${x(i) - 30}" y="10" width="60" height="185"><title>${m.name}: focus ${time(m.v)}, target ${time(m.g)}</title></rect><circle cx="${x(i)}" cy="${y(m.v)}" r="4"/><text x="${x(i) - 10}" y="215">${m.name}</text></g>`).join('')}</svg>`;
+    // chart scale: round the top up to a tidy number of hours so the gridlines read cleanly
+    const peak = Math.max(60, ...months.flatMap(m => [m.v, m.g])), mag = 60 * Math.pow(10, Math.floor(Math.log10(peak / 60)));
+    const topV = [1, 2, 4, 8, 10].map(k => k * mag).find(v => v >= peak) || 10 * mag;
+    const x = i => 64 + i * 110.4, y = v => 200 - v / topV * 170;
+    const tick = v => v >= 60 ? `${+(v / 60).toFixed(1)}h` : `${Math.round(v)}m`;
+    const curve = k => months.map((m, i) => i ? `C${x(i) - 55.2} ${y(months[i-1][k])} ${x(i) - 55.2} ${y(m[k])} ${x(i)} ${y(m[k])}` : `M${x(0)} ${y(m[k])}`).join('');
+    const flat = k => months.map((m, i) => `${i ? 'L' : 'M'}${x(i)} ${y(m[k])}`).join('');
+    const chart = `<svg class="mp" viewBox="0 0 640 236" role="img" aria-label="Monthly focus and target"><defs><linearGradient id="mpFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a78bfa" stop-opacity=".38"/><stop offset="1" stop-color="#a78bfa" stop-opacity="0"/></linearGradient></defs>${[0, .25, .5, .75, 1].map(f => `<path class="mp-gl" d="M58 ${y(topV * f)}H626"/><text class="mp-y" x="48" y="${y(topV * f) + 4}">${tick(topV * f)}</text>`).join('')}<path class="mp-a" d="${curve('v')}L${x(5)} 200L${x(0)} 200Z" fill="url(#mpFill)"/><path class="mp-t" d="${flat('g')}"/><path class="mp-f" d="${curve('v')}"/>${months.map((m, i) => `<g><rect x="${x(i) - 42}" y="8" width="84" height="200" rx="10"><title>${m.name}: focus ${time(m.v)}, target ${time(m.g)}</title></rect><circle class="mp-h" cx="${x(i)}" cy="${y(m.v)}" r="8"/><circle cx="${x(i)}" cy="${y(m.v)}" r="4"/>${m.v ? `<text class="mp-v" x="${x(i)}" y="${Math.max(14, y(m.v) - 14)}">${time(m.v)}</text>` : ''}<text class="mp-x" x="${x(i)}" y="226">${m.name}</text></g>`).join('')}</svg>`;
 
     const names = [...new Set(all.map(s => s.subject || 'General study'))];
     const subs = names.map(n => { const f = a => a.filter(s => (s.subject || 'General study') === n); return { n, m: sum(f(all)), c: f(all).length, a: sum(f(now)), b: sum(f(prev)) }; }).sort((a, b) => b.m - a.m).slice(0, 6);
@@ -1793,8 +2026,7 @@ updateTimer();
     box.innerHTML = `<div class="kpis">${card('Focus time', time(sum(now)), trend(sum(now), sum(prev)), range)}${card('Sessions', now.length, trend(now.length, prev.length), range)}${card('Current streak', `🔥 ${streak} day${streak === 1 ? '' : 's'}`, '', `Best: ${best} days`)}${card('Goal days', hits(from, '9'), trend(hits(from, '9'), hits(before, from)), `${goal} min daily goal, last 30 days`)}</div>
     <article class="panel act"><header><h2>Activity</h2><span>${arrow(1, 'Older 365 days', 'M3 12L20 3L17 12L20 21Z', offset < older)}${arrow(-1, 'Newer 365 days', 'M21 12L4 3L7 12L4 21Z', offset > 0)}</span></header>
       <div class="cal"><div>${['M','T','W','T','F','S','S'].map(d => `<b>${d}</b>`).join('')}</div><div class="days">${cells}</div></div></article>
-    <div class="dgrid"><article class="panel"><h2>Focus by time</h2><div class="hours">${hours}</div></article><article class="panel"><h2>Monthly performance</h2><p class="key"><span>● Focus</span><span>● Target</span></p>${chart}</article>
-    <article class="panel"><h2>Focus by subject</h2><div class="subs">${subs.map(s => `<div><span>${safe(s.n)}</span><b>${time(s.m)}</b></div>`).join('') || 'No sessions yet.'}</div></article>
+    <div class="dgrid"><article class="panel"><h2>Focus by time</h2><div class="hours">${hours}</div></article><article class="panel mp-panel"><h2>Monthly performance</h2><div class="mp-key"><span class="f">Focus</span><span class="t">Target</span></div><div class="mp-wrap">${chart}</div></article>
     <article class="panel wide"><h2>Top subjects</h2><table><tr><th>Subject</th><th>Focus</th><th>Sessions</th><th>Average</th><th>Growth</th></tr>${subs.map(s => `<tr><td>${safe(s.n)}</td><td>${time(s.m)}</td><td>${s.c}</td><td>${time(Math.round(s.m / s.c))}</td><td>${trend(s.a, s.b) || '–'}</td></tr>`).join('')}</table></article></div>`;
     const grid365 = box.querySelector('.days'); grid365.scrollLeft = grid365.scrollWidth;
   }
@@ -1833,7 +2065,7 @@ updateTimer();
   }
   function open(r) {
     editing = r; pick = undefined; $('crForm').reset(); $('crError').textContent = '';
-    if (r) { $('crName').value = r.name; $('crDesc').value = r.description || ''; $('crType').value = r.room_type; }
+    if (r) { $('crName').value = r.name; $('crDesc').value = r.description || ''; $('crType').value = r.room_type; $('crPrivate').checked = !!r.is_private; }
     $('crTitle').textContent = r ? 'Room settings' : 'Create a room'; $('crSubmit').textContent = r ? 'Save changes' : 'Create room';
     $('crOverlay').hidden = false; pane('general', true);
   }
@@ -1881,6 +2113,12 @@ updateTimer();
     }
     return { type: h.type, url };
   }
+  // Regular users: 1 public + 1 private room. Admins and co-admins have no limit. (The database enforces it too.)
+  async function limitMsg(priv, skipId) {
+    const [mine, role] = await Promise.all([C().client.from('rooms').select('id').eq('created_by', C().user.id).eq('is_private', priv), C().client.rpc('my_role')]);
+    if (role.data === 'admin' || role.data === 'co' || role.error || mine.error) return ''; // staff: no limit; if unsure, the database decides
+    return mine.data.some(r => r.id !== skipId) ? `You can only have 1 ${priv ? 'private' : 'public'} room. Delete your existing one to make another.` : '';
+  }
   C().submitRoom = async function (e) {
     e.preventDefault();
     const name = $('crName').value.trim(), description = $('crDesc').value.trim() || 'Study together';
@@ -1888,7 +2126,8 @@ updateTimer();
     if (name.length < 2) { pane('general'); err.textContent = 'Give the room a name (at least 2 characters).'; return; }
     btn.disabled = true;
     try {
-      const values = { name, description, room_type: $('crType').value };
+      const values = { name, description, room_type: $('crType').value, is_private: $('crPrivate').checked };
+      if (!editing || !!editing.is_private !== values.is_private) { const msg = await limitMsg(values.is_private, editing?.id); if (msg) { pane('general'); throw new Error(msg); } }
       const chosen = pick;
       if (chosen === null) values.bg = null;
       const t = C().client.from('rooms');
@@ -1914,6 +2153,7 @@ updateTimer();
   }
   function show(r) {
     room = r; $('rsEdit').hidden = !r || r.created_by !== C().user?.id;
+    $('rsLock').hidden = !r?.is_private; $('rsInvite').hidden = !!r?.is_private; // nobody else could open the link anyway
     const url = r?.bg?.url || '', old = $('rsMedia');
     if (r) $('activeRoomName').textContent = r.name;
     if (old?.dataset.url === url) return;
@@ -1928,7 +2168,19 @@ updateTimer();
     const { data } = await C().client.from('rooms').select('*').eq('id', id).maybeSingle();
     if (data && id === current) show(data);
   }
+  // Private rooms: the creator and the admin may enter. A co-admin can see the room but not join it.
+  async function allowed(id) {
+    const [room, mine] = await Promise.all([C().client.from('rooms').select('id,is_private,created_by').eq('id', id).maybeSingle(), C().client.rpc('my_role')]);
+    if (room.error) { say(room.error.message); return false; }
+    const r = room.data;
+    if (!r) { say('That room was not found.'); return false; }
+    if (r.is_private && r.created_by !== C().user?.id && mine.data !== 'admin') {
+      say(mine.data === 'co' ? 'Private room: co-admins can see it but can’t join.' : 'This room is private.'); return false;
+    }
+    return true;
+  }
   C().joinRoom = async function (id, name) {
+    if (C().user && !(await allowed(id))) return;
     const joining = join.call(this, id, name); // leaves the old room first, which clears current
     current = id;
     await joining; await refresh();
@@ -1956,6 +2208,7 @@ updateTimer();
   const C = () => window.NightOwlCloud, $ = id => document.getElementById(id), say = m => window.toast?.(m);
   const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   let rooms = [], role = null, tab = 'all', lobby = null, lobbyUser = null, here = null, ready = false;
+  const LOCK = '<svg class="emo" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 
   document.head.append(make('style', '', `
   .rc-bar{display:flex;gap:6px;align-items:center;margin:0 0 14px;flex-wrap:wrap}
@@ -1968,7 +2221,12 @@ updateTimer();
   .rc-star,.rc-count,.rc-del{position:absolute;top:10px;z-index:1;background:#000a;color:#fff;border:0;border-radius:10px;padding:7px 11px;font-size:13px}
   .rc-star{left:10px;cursor:pointer}.rc-star.on{color:#ffd36a}.rc-count{right:10px}.rc-del{left:52px;cursor:pointer}
   .rc p{margin:12px 10px 8px;min-height:18px;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
-  .rc-chip{align-self:flex-start;margin:auto 10px 8px;padding:5px 12px;border-radius:99px;background:var(--panel2);font-size:12px;color:var(--muted)}
+  .rc-chips{display:flex;flex-wrap:wrap;gap:6px;margin:auto 10px 8px}
+  .rc-chip{padding:5px 12px;border-radius:99px;background:var(--panel2);font-size:12px;color:var(--muted)}
+  .rc-chip.priv{display:inline-flex;align-items:center;gap:5px;background:#a78bfa24;color:#c4b5fd;border:1px solid #a78bfa55}
+  .rc-chip.viewonly{background:#ffd36a1f;color:#ffd36a;border:1px solid #ffd36a55}
+  .rc-priv{position:absolute;top:10px;right:72px;z-index:1;display:inline-flex;align-items:center;gap:5px;background:#2a1b5acc;color:#e4dcff;border:1px solid #a78bfa88;border-radius:10px;padding:7px 10px;font-size:12px;font-weight:600;backdrop-filter:blur(4px)}
+  .rc.locked .rc-cover{cursor:not-allowed}.rc.locked .rc-cover>img,.rc.locked .rc-cover>video{filter:saturate(.5) brightness(.8)}
   .room-grid>.empty{grid-column:1/-1}`));
 
   const bar = make('div', 'rc-bar');
@@ -2002,13 +2260,19 @@ updateTimer();
     const num = make('span', 'rc-count', '👥 ' + count(r.id)); num.dataset.count = r.id;
     const name = make('button', 'rc-name', r.name); name.type = 'button';
     cover.append(star, num, name);
+    const locked = r.is_private && r.created_by !== C().user?.id && role !== 'admin'; // a co-admin sees it, cannot enter
+    if (r.is_private) { const p = make('span', 'rc-priv'); p.insertAdjacentHTML('beforeend', LOCK); p.append('Private'); cover.append(p); }
     if (r.created_by === C().user?.id || role === 'admin') {
       const del = make('button', 'rc-del', '🗑'); del.type = 'button'; del.setAttribute('aria-label', 'Delete room');
       del.onclick = e => { e.stopPropagation(); remove(r, del); };
       cover.append(del);
     }
-    cover.onclick = () => C().joinRoom(r.id, r.name);
-    el.append(cover, make('p', '', r.description || ''), make('span', 'rc-chip', r.room_type || 'Study'));
+    cover.onclick = () => locked ? say('Private room: co-admins can see it but can’t join.') : C().joinRoom(r.id, r.name);
+    const chips = make('div', 'rc-chips'); chips.append(make('span', 'rc-chip', r.room_type || 'Study'));
+    if (r.is_private) { const c = make('span', 'rc-chip priv'); c.insertAdjacentHTML('beforeend', LOCK); c.append('Private room'); chips.append(c); }
+    if (locked) chips.append(make('span', 'rc-chip viewonly', 'View only'));
+    el.classList.toggle('locked', locked);
+    el.append(cover, make('p', '', r.description || ''), chips);
     return el;
   }
   function paint() {
@@ -2034,7 +2298,11 @@ updateTimer();
     lobby.on('presence', { event: 'sync' }, counts).subscribe(s => { ready = s === 'SUBSCRIBED'; if (ready && here) lobby.track({ room: here }); });
   }
   C().loadRooms = async function () {
-    if (!C().user) return;
+    if (!C().user) { // guests: everything else works, live rooms need an account
+      const go = make('button', 'primary-btn', 'Sign in or sign up'); go.type = 'button'; go.addEventListener('click', () => { $('authOverlay').hidden = false; });
+      $('roomGrid').replaceChildren(make('div', 'empty', 'Live rooms are for signed-in students. The timer, tasks and stats work without an account.'), go);
+      return;
+    }
     watch();
     const [list, mine] = await Promise.all([C().client.from('rooms').select('*').order('created_at', { ascending: false }), C().client.rpc('my_role')]);
     if (list.error) return console.warn(list.error.message);
@@ -2047,9 +2315,9 @@ updateTimer();
   document.addEventListener('nightowl:auth', () => {
     if (C().user) return;
     if (lobby) C().client.removeChannel(lobby);
-    lobby = lobbyUser = null; rooms = []; role = null; $('roomGrid').replaceChildren();
+    lobby = lobbyUser = null; rooms = []; role = null; $('roomGrid').replaceChildren(); C().loadRooms();
   });
-  document.querySelector('.nav-item[data-view="rooms"]')?.addEventListener('click', () => C().loadRooms());
+  document.querySelectorAll('.nav-item[data-view="rooms"],.tab[data-view="rooms"]').forEach(b => b.addEventListener('click', () => C().loadRooms()));
 })();
 ;
 
@@ -2231,7 +2499,7 @@ updateTimer();
   </style>`);
   const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const hm = m => m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;
-  const LOCK = '<svg class="emo" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+  const LOCK = '<svg class="emo" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7a4 4 0 0 1 8 0v4"/></svg>';
   const missing = e => /profile_card|follows|PGRST202|PGRST205|42P01/.test((e.code || '') + (e.message || ''));
   let uid = null, info = null, seq = 0, whereSeq = 0, online = {}, chan = null, chanUser = null, here = null, ready = false;
   const rooms = {};
@@ -2449,6 +2717,153 @@ updateTimer();
 })();
 ;
 
+/* ===== datepicker.js ===== */
+/* NightOwl date picker: replaces the browser's calendar for every <input type="date"> (also ones added later).
+   The real input stays in the page, so values (YYYY-MM-DD), change events and your other code keep working.
+   Looks like the dropdowns: same popup, same bottom sheet on phones. */
+(() => {
+  let pop = null, back = null, inp = null, grid = null, title = null, clearBtn = null, cur = null, uid = '';
+  const sheet = () => matchMedia('(max-width:560px)').matches;
+  const usable = el => el && el.tagName === 'INPUT' && el.type === 'date' && !el.disabled;
+  const pad = n => String(n).padStart(2, '0');
+  const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parse = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? new Date(+m[1], m[2] - 1, +m[3]) : null; };
+  const today = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); };
+  const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  const addMonths = (d, n) => {
+    const t = new Date(d.getFullYear(), d.getMonth() + n, 1);
+    t.setDate(Math.min(d.getDate(), new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate()));
+    return t;
+  };
+  const MONTH = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' });
+  const LONG = new Intl.DateTimeFormat('en', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  const arrow = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const btn = (cls, label, data) => { const b = el('button', cls); b.type = 'button'; b.tabIndex = -1; if (label) b.setAttribute('aria-label', label); Object.assign(b.dataset, data); return b; };
+
+  function paint() {
+    const first = new Date(cur.getFullYear(), cur.getMonth(), 1), start = addDays(first, -first.getDay());
+    const sel = parse(inp.value), now = today();
+    title.textContent = MONTH.format(cur);
+    clearBtn.disabled = !inp.value;
+    grid.replaceChildren(...Array.from({ length: 42 }, (_, i) => { // always 6 weeks, so the popup never changes height
+      const d = addDays(start, i), b = btn('dp-day', LONG.format(d), { d: iso(d) });
+      b.textContent = d.getDate(); b.id = uid + iso(d); b.setAttribute('role', 'gridcell');
+      b.setAttribute('aria-selected', !!sel && +d === +sel);
+      if (d.getMonth() !== cur.getMonth()) b.classList.add('out');
+      if (+d === +now) { b.classList.add('today'); b.setAttribute('aria-current', 'date'); }
+      if (+d === +cur) { b.classList.add('on'); inp.setAttribute('aria-activedescendant', b.id); }
+      return b;
+    }));
+  }
+  function place() {
+    if (pop.classList.contains('sheet')) return;
+    const r = inp.getBoundingClientRect(), gap = 6, edge = 10;
+    const below = innerHeight - r.bottom - gap - edge, above = r.top - gap - edge, want = pop.scrollHeight;
+    const up = below < want && above > below, room = Math.max(160, up ? above : below);
+    pop.style.maxHeight = room + 'px';
+    const w = pop.offsetWidth, h = Math.min(want, room);
+    pop.style.left = Math.max(edge, Math.min(r.left, innerWidth - w - edge)) + 'px';
+    pop.style.top = (up ? r.top - gap - h : r.bottom + gap) + 'px';
+    pop.style.transformOrigin = up ? 'bottom' : 'top';
+  }
+  function open(input) {
+    if (inp === input && pop) return close();
+    close();
+    inp = input; cur = parse(input.value) || today(); uid = 'dp' + Date.now() + '-';
+    pop = el('div', 'nsel-pop dp-pop' + (sheet() ? ' sheet' : ''));
+    const label = input.getAttribute('aria-label') || input.labels?.[0]?.textContent.trim() || 'Choose a date';
+    pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', label);
+    if (pop.classList.contains('sheet')) {
+      back = el('div', 'nsel-back');
+      pop.append(el('p', 'nsel-title', label));
+    }
+    const top = el('div', 'dp-top'), nav = el('div', 'dp-nav');
+    const prev = btn('dp-step', 'Previous month', { go: -1 }), next = btn('dp-step', 'Next month', { go: 1 });
+    prev.innerHTML = arrow('M15 5l-7 7 7 7'); next.innerHTML = arrow('M9 5l7 7-7 7');
+    title = el('div', 'dp-title'); title.setAttribute('aria-live', 'polite');
+    nav.append(prev, next); top.append(title, nav);
+    const week = el('div', 'dp-week'); week.setAttribute('aria-hidden', 'true');
+    ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].forEach(n => week.append(el('span', '', n)));
+    grid = el('div', 'dp-grid'); grid.setAttribute('role', 'grid');
+    const foot = el('div', 'dp-foot');
+    clearBtn = btn('', null, { dp: 'clear' }); clearBtn.textContent = 'Clear';
+    const todayBtn = btn('', null, { dp: 'today' }); todayBtn.textContent = 'Today';
+    foot.append(clearBtn, todayBtn);
+    pop.append(top, week, grid, foot);
+    // inside an open <dialog> the popup has to live in the dialog, or it would sit behind it
+    const host = input.closest('dialog') || document.body;
+    if (back) host.append(back);
+    host.append(pop);
+    if (host !== document.body) host.addEventListener('close', close, { once: true });
+    input.setAttribute('aria-expanded', 'true'); input.setAttribute('aria-haspopup', 'dialog');
+    paint(); place();
+    pop.addEventListener('mousedown', e => e.preventDefault()); // keeps focus on the field
+    pop.addEventListener('click', onPop);
+    pop.addEventListener('pointermove', () => pop.classList.remove('kbd'));
+    document.addEventListener('pointerdown', outside, true);
+    document.addEventListener('keydown', keys, true);
+    addEventListener('resize', close); addEventListener('scroll', scrolled, true);
+  }
+  function close() {
+    if (!pop) return;
+    pop.remove(); back?.remove();
+    inp.removeAttribute('aria-expanded'); inp.removeAttribute('aria-activedescendant');
+    document.removeEventListener('pointerdown', outside, true);
+    document.removeEventListener('keydown', keys, true);
+    removeEventListener('resize', close); removeEventListener('scroll', scrolled, true);
+    pop = back = inp = grid = title = clearBtn = cur = null;
+  }
+  function set(input, value) {
+    if (input.value === value) return;
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  function pick(d) {
+    const i = inp; close();
+    set(i, d ? iso(d) : '');
+    i.focus({ preventScroll: true });
+  }
+  function move(d) { cur = d; pop.classList.add('kbd'); paint(); }
+  function onPop(e) {
+    const b = e.target.closest?.('button'); if (!b || !pop.contains(b) || b.disabled) return;
+    if (b.dataset.d) pick(parse(b.dataset.d));
+    else if (b.dataset.go) { cur = addMonths(cur, +b.dataset.go); paint(); }
+    else if (b.dataset.dp === 'today') pick(today());
+    else if (b.dataset.dp === 'clear') pick(null);
+  }
+  const outside = e => { if (e.target === back || (!pop.contains(e.target) && e.target !== inp)) close(); };
+  const scrolled = e => { if (pop && !pop.contains(e.target)) close(); };
+  function keys(e) {
+    const k = e.key, days = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[k];
+    if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); const i = inp; close(); i.focus(); }
+    else if (days) { e.preventDefault(); move(addDays(cur, days)); }
+    else if (k === 'PageUp' || k === 'PageDown') { e.preventDefault(); move(addMonths(cur, (k === 'PageUp' ? -1 : 1) * (e.shiftKey ? 12 : 1))); }
+    else if (k === 'Home') { e.preventDefault(); move(addDays(cur, -cur.getDay())); }
+    else if (k === 'End') { e.preventDefault(); move(addDays(cur, 6 - cur.getDay())); }
+    else if (k === 'Enter' || k === ' ') { e.preventDefault(); pick(cur); }
+    else if (k === 'Backspace' || k === 'Delete') { e.preventDefault(); pick(null); }
+    else if (k === 'Tab') close();
+  }
+
+  // Delegated, so inputs created later (like the edit-task dialog) work too
+  const target = e => { const i = e.target.closest?.('input[type="date"]'); return usable(i) ? i : null; };
+  document.addEventListener('focusin', e => { const i = target(e); if (i) i.readOnly = true; }, true); // no typing into the browser's date fields
+  document.addEventListener('mousedown', e => { if (target(e)) e.preventDefault(); }, true);          // stops the native calendar
+  document.addEventListener('click', e => {
+    const i = target(e); if (!i) return;
+    e.preventDefault(); i.readOnly = true; i.focus({ preventScroll: true }); open(i);
+  }, true);
+  document.addEventListener('keydown', e => {
+    if (pop) return;
+    const i = target(e); if (!i) return;
+    if (e.key === 'Enter' || e.key === ' ' || (e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp'))) { e.preventDefault(); open(i); }
+    else if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); set(i, ''); }
+  }, true);
+})();
+;
+
 /* ===== icons.js ===== */
 /* NightOwl: shows every emoji and symbol icon as an inline SVG. Text typed by users is left as written. */
 (() => {
@@ -2479,13 +2894,39 @@ updateTimer();
     '💍': '<circle cx="12" cy="15" r="7"/>' + p('M9 4h6l2 2-5 4-5-4z'), '💌': p('M3 6h18v13H3zM3 6l9 8 9-8'), '📚': p('M3 4h5v16H3zM8 6h5v14H8zM14 7l4-1 4 13-4 1z'), '💬': p('M21 12a9 8 0 0 1-13 7l-5 2 2-5a9 8 0 1 1 16-4z'),
     '👤': '<circle cx="12" cy="8" r="4"/>' + p('M4 21c1-9 15-9 16 0'), '🏷': p('M3 3h8l10 10-8 8L3 11zM7.500 7.500h.01'), '🏞': p('M3 4h18v16H3zM3 18l6-7 5 6 3-3 4 4M16 8h.01'),
     '📞': p('M5 3h4l2 5-3 2c1 3 3 5 6 6l2-3 5 2v4l-2 2C10 21 3 14 3 5z'), '📷': p('M3 7h4l2-3h6l2 3h4v13H3z') + '<circle cx="12" cy="13" r="4"/>', '🖥🖵': p('M3 4h18v13H3zM8 21h8M12 17v4'),
-    '🔒': p('M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4'), '★': `<path d="${star}" fill="currentColor"/>`, '☆': p(star), '🗑': p('M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6'),
+    '🔒': p('M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7a4 4 0 0 1 8 0v4'), '★': `<path d="${star}" fill="currentColor"/>`, '☆': p(star), '🗑': p('M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6'),
     '☼': '<circle cx="12" cy="12" r="4"/>' + p('M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2'), '☾': p('M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11z'), '⌘': p('M9 9h6v6H9zM9 9H6a3 3 0 1 1 3-3zM15 9V6a3 3 0 1 1 3 3zM15 15h3a3 3 0 1 1-3 3zM9 15v3a3 3 0 1 1-3-3z')
   };
+  Object.assign(I, {
+    "\u25b6": "<path d=\"M7.600 5.600v12.800L18.400 12z\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"2.600\" stroke-linejoin=\"round\"/>",
+    "\u275a": "<rect x=\"5.800\" y=\"4.200\" width=\"4.200\" height=\"15.600\" rx=\"1.500\" fill=\"currentColor\" stroke=\"none\"/><rect x=\"14\" y=\"4.200\" width=\"4.200\" height=\"15.600\" rx=\"1.500\" fill=\"currentColor\" stroke=\"none\"/>",
+    "\u2764\ud83d\udc96\ud83d\udc97\ud83d\udc95\ud83d\udc98\ud83d\udc9d\ud83e\ude77\u2665\u2661": "<path d=\"M12 20.500C6 16.500 3 13 3 9.200A4.700 4.700 0 0 1 12 7.200a4.700 4.700 0 0 1 9 2C21 13 18 16.500 12 20.500z\"/>",
+    "\u2713": "<path d=\"M4.500 12.500l5 5L19.500 7\"/>",
+    "\ud83c\udf99": "<path d=\"M12 2a3.500 3.500 0 0 0-3.500 3.500v6a3.500 3.500 0 0 0 7 0v-6A3.500 3.500 0 0 0 12 2zM5 11a7 7 0 0 0 14 0M12 18v4M8.500 22h7\"/>",
+    "\ud83d\udcde": "<path d=\"M22 16.900v3a2 2 0 0 1-2.200 2 19.800 19.800 0 0 1-8.600-3.100 19.500 19.500 0 0 1-6-6A19.800 19.800 0 0 1 2.100 4.200 2 2 0 0 1 4.100 2h3a2 2 0 0 1 2 1.700c.1 1 .4 1.900.7 2.800a2 2 0 0 1-.5 2.100L8.100 9.900a16 16 0 0 0 6 6l1.300-1.300a2 2 0 0 1 2.100-.4c.9.300 1.800.6 2.800.7a2 2 0 0 1 1.700 2z\"/>",
+    "\ud83d\udcac": "<path d=\"M21 11.500a8.500 8.500 0 0 1-12.600 7.400L3 20.500l1.600-4.700A8.500 8.500 0 1 1 21 11.500z\"/>",
+    "\ud83d\udcf7": "<path d=\"M4 7h3l1.500-2h7L17 7h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z\"/>",
+    "\ud83d\udda5\ud83d\uddb5": "<path d=\"M5.5 4h13.0a2.5 2.5 0 0 1 2.5 2.5v8.0a2.5 2.5 0 0 1-2.5 2.5h-13.0a2.5 2.5 0 0 1-2.5-2.5v-8.0a2.5 2.5 0 0 1 2.5-2.5zM8 21h8M12 17v4\"/>",
+    "\ud83c\udff7": "<path d=\"M12.600 2.600A2 2 0 0 0 11.200 2H4a2 2 0 0 0-2 2v7.200a2 2 0 0 0 .6 1.400l8.700 8.700a2.400 2.400 0 0 0 3.400 0l6.600-6.600a2.400 2.400 0 0 0 0-3.400zM7.500 7.500h.01\"/>",
+    "\ud83c\udfde": "<path d=\"M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-10a4 4 0 0 1-4-4v-10a4 4 0 0 1 4-4zM3 16l5-5 4 4 3-3 6 6M15.500 8h.01\"/>",
+    "\ud83d\udd12": "<path d=\"M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7a4 4 0 0 1 8 0v4\"/>",
+    "\ud83d\uddd1": "<path d=\"M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M5 6l1 14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-14M10 11v6M14 11v6\"/>",
+    "\u2699": "<path d=\"M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.2a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.700.7l-.2.4a2 2 0 0 0 .7 2.700l.2.1a2 2 0 0 1 1 1.700v.5a2 2 0 0 1-1 1.700l-.2.1a2 2 0 0 0-.7 2.700l.2.4a2 2 0 0 0 2.700.7l.2-.1a2 2 0 0 1 2 0l.4.2a2 2 0 0 1 1 1.700V20a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.700l.4-.2a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.700-.7l.2-.4a2 2 0 0 0-.7-2.700l-.2-.1a2 2 0 0 1-1-1.700v-.5a2 2 0 0 1 1-1.700l.2-.1a2 2 0 0 0 .7-2.700l-.2-.4a2 2 0 0 0-2.700-.7l-.2.1a2 2 0 0 1-2 0l-.4-.2a2 2 0 0 1-1-1.700V4a2 2 0 0 0-2-2z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>",
+    "\u2637": "<path d=\"M7.5 3h9.0a4.5 4.5 0 0 1 4.5 4.5v9.0a4.5 4.5 0 0 1-4.5 4.5h-9.0a4.5 4.5 0 0 1-4.5-4.5v-9.0a4.5 4.5 0 0 1 4.5-4.5zM8 12.500l3 3 5-6\"/>",
+    "\u2667\ud83d\udc65": "<path d=\"M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2.500 21v-1A5.500 5.500 0 0 1 8 14.500h2A5.500 5.500 0 0 1 15.500 20v1M16 3.200a4 4 0 0 1 0 7.600M18.500 14.700A5.500 5.500 0 0 1 21.500 20v1\"/>",
+    "\u266b": "<path d=\"M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z\"/>",
+    "\u2922": "<path d=\"M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3\"/>",
+    "\u21bb": "<path d=\"M20 12a8 8 0 1 1-2.500-5.800M20 4v5h-5\"/>",
+    "\u21ba": "<path d=\"M4 12a8 8 0 1 0 2.500-5.800M4 4v5h5\"/>",
+    "\u2192\u27a4": "<path d=\"M5 12h14M13 6l6 6-6 6\"/>",
+    "\ud83d\udd07": "<path d=\"M3 9.500h3.500L12 4.500v15l-5.500-5H3zM16 9.500l5 5M21 9.500l-5 5\"/>",
+    "\ud83d\udd08": "<path d=\"M3 9.500h3.500L12 4.500v15l-5.500-5H3zM15.500 9a4 4 0 0 1 0 6\"/>",
+    "\u25eb": "<path d=\"M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-10a4 4 0 0 1-4-4v-10a4 4 0 0 1 4-4zM12 3v18M3 12h18\"/>"
+  });
   const map = {};
   Object.entries(I).forEach(([chars, d]) => [...chars].forEach(c => map[c] = d));
   const rx = new RegExp('(?:' + Object.keys(map).join('|') + ')\\uFE0F?', 'gu');
-  const skip = 'script,style,textarea,svg,#roomChat .msg,.task-copy b,.fr-name,.rc-name,.rc p,#pfName,#pfBio,#activeRoomName';
+  const skip = 'script,style,textarea,svg,#roomChat .msg,.task-copy b,.tk-title,.tk-step span,.tk-now b,.fr-name,.rc-name,.rc p,#pfName,#pfBio,#activeRoomName';
   const svg = c => {
     const s = document.createElement('span');
     s.innerHTML = `<svg class="emo" viewBox="0 0 24 24" aria-hidden="true">${map[c]}</svg>`;
@@ -2509,7 +2950,7 @@ updateTimer();
     list.forEach(swap);
   }
   const style = document.createElement('style');
-  style.textContent = '.emo{width:1em;height:1em;vertical-align:-.125em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:inline-block;flex:none}.lq-heart .emo,.love-heart .emo,.love-text .emo,.lq-spark .emo,.cc-petal .emo{color:#ff6b9d;fill:#ff6b9d55}';
+  style.textContent = '.emo{width:1em;height:1em;vertical-align:-.125em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:inline-block;flex:none}.lq-heart .emo,.love-heart .emo,.love-text .emo,.lq-spark .emo,.cc-petal .emo{color:#ff6b9d;fill:#ff6b9d55}';
   document.head.append(style);
   scan(document.body);
   new MutationObserver(list => list.forEach(m => m.type === 'characterData' ? swap(m.target) : m.addedNodes.forEach(scan)))
@@ -2555,3 +2996,572 @@ updateTimer();
   addEventListener('scroll', () => { tip.style.display = 'none'; }, true);
 })();
 ;
+
+/* ===== frames.js ===== */
+/* NightOwl: profile frames, weekly champions and the Plans page. Needs nightowl_frames_plans.sql */
+(() => {
+  const C = () => window.NightOwlCloud, $ = id => document.getElementById(id), say = m => window.toast?.(m);
+  const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const c0 = C(); if (!c0) return;
+
+
+  /* Every frame. "need" says who gets it; the picker groups frames by it.
+     The keys must also exist in nightowl_frames_plans.sql (see README). */
+  const CAT = {
+    wreath:    { name: 'Moon Spirit',        need: 'Pro' },
+    butterfly: { name: 'Butterfly Crescent', need: 'Pro' },
+    polar:     { name: 'Polar Hood',         need: 'Pro' },
+    owl:       { name: 'Night Owl',          need: 'Pro' },
+    cat:       { name: 'Midnight Cat',       need: 'Pro+' },
+    ghost:     { name: 'Little Ghosts',      need: 'Pro+' },
+    roses:     { name: 'Thorn Roses',        need: 'Pro+' },
+    fangs:     { name: 'Vampire Fangs',      need: 'Pro+' },
+    bones:     { name: 'Bone Thorns',        need: 'Pro+' },
+    anger:     { name: 'Rage',               need: 'Ultra' },
+    akatsuki:  { name: 'Dawn Clouds',        need: 'Ultra' },
+    dragon:    { name: 'Golden Dragon',      need: 'Ultra' },
+    watchers:  { name: 'Void Watchers',      need: 'Ultra' },
+    halo:      { name: 'Angel Halo',         need: 'Ultra' },
+    wings:     { name: 'Dark Wings',         need: 'Admin only' },
+    spikes:    { name: 'Spiked Eyes',        need: 'Only for you' },
+    week1:     { name: 'Gold Champion',      need: 'Week’s #1' },
+    week2:     { name: 'Silver Champion',    need: 'Week’s #2' },
+    week3:     { name: 'Bronze Champion',    need: 'Week’s #3' }
+  };
+  const ORDER = Object.keys(CAT);
+  const TIERS = [{ label: 'Pro', need: 'Pro' }, { label: 'Pro+', need: 'Pro+' }, { label: 'Ultra', need: 'Ultra' }];
+  const inTier = need => ORDER.filter(f => CAT[f].need === need);
+  const PLANS = [
+    { id: 'pro', name: 'Pro', price: 59, sub: 'For students who want to stand out.', incl: '',
+      list: [`${inTier('Pro').length} exclusive profile frames`, 'Pro badge on your profile', 'Max 5 rooms instead of 3'],
+      frames: inTier('Pro') },
+    { id: 'proplus', name: 'Pro+', price: 89, sub: 'For focused students who want more style.', incl: 'All Pro plan features, plus:',
+      list: [`${inTier('Pro').length + inTier('Pro+').length} profile frames in total`, 'Pro+ badge on your profile', 'Purple name colour on your profile', 'Max 7 rooms instead of 3'],
+      frames: [...inTier('Pro'), ...inTier('Pro+')] },
+    { id: 'ultra', name: 'Ultra', price: 99, sub: 'For night owls who want everything.', incl: 'All Pro+ plan features, plus:', hot: true,
+      list: ['All profile frames', 'Golden name on your profile', 'Ultra badge on your profile', 'Unlimited rooms'],
+      frames: [...inTier('Pro'), ...inTier('Pro+'), ...inTier('Ultra')] }
+  ];
+  const planName = p => PLANS.find(x => x.id === p)?.name || '';
+  const missing = e => e && /frames_of|plans_of|my_frames|set_frame|PGRST|42P01|42883/.test((e.code || '') + (e.message || ''));
+
+  /* ---------- Which frame / plan does each person have ---------- */
+  const fr = {}, pl = {}, queue = new Set(); let timer = 0, warned = false;
+  function want(uid) { if (!(uid in fr)) { queue.add(uid); clearTimeout(timer); timer = setTimeout(flush, 40); } }
+  async function flush() {
+    const ids = [...queue]; queue.clear(); const cl = C()?.client; if (!ids.length || !cl) return;
+    ids.forEach(i => { fr[i] = null; pl[i] = null; });
+    const [a, b] = await Promise.all([
+      cl.rpc('frames_of', { ids }),
+      cl.rpc('plans_of', { ids })
+    ]);
+    if (a.error || b.error) { if (!warned && missing(a.error || b.error)) { warned = true; console.warn('Run nightowl_frames_plans.sql in Supabase to enable frames.'); } return; }
+    a.data.forEach(r => { fr[r.user_id] = r.frame === 'none' ? null : r.frame; });
+    b.data.forEach(r => { pl[r.user_id] = r.plan; });
+    C().paintAvatars?.(); paintCard();
+  }
+
+  /* Small pictures get a tighter frame (nf-sm), the profile card a roomier one (nf-lg).
+     Hidden pictures can't be measured, so they are guessed from what they are. */
+  function sizeClass(el, w) {
+    if (!w) return el.classList.contains('pf-av') ? 'nf-lg' : 'nf-sm';
+    return w <= 48 ? 'nf-sm' : w >= 80 ? 'nf-lg' : 'nf-md';
+  }
+  function applyFrame(el) {
+    const uid = el.dataset.uid; if (!uid) return;
+    el.className = el.className.replace(/\s*\bnf-[\w-]+/g, '').replace(/\s*\bhas-frame\b/g, '');
+    const f = fr[uid]; want(uid);
+    if (!f || !CAT[f]) { el.style.removeProperty('--sz'); if (el.classList.contains('pf-av')) el.parentElement?.style.removeProperty('--fo'); return; }
+    const w = el.offsetWidth;
+    el.classList.add('has-frame', 'nf-' + f, sizeClass(el, w));
+    if (w) el.style.setProperty('--sz', w + 'px');
+    if (pl[uid] === 'ultra') el.classList.add('nf-glow');
+    // the profile card makes room around the picture for the part of the frame that sticks out
+    if (el.classList.contains('pf-av') && w) {
+      const cs = getComputedStyle(el), s = parseFloat(cs.getPropertyValue('--s')) || 1.5, k = parseFloat(cs.getPropertyValue('--k')) || .82;
+      el.parentElement?.style.setProperty('--fo', Math.max(0, s - 1) * k / 2 * w + 'px');
+    }
+  }
+  const c = C(), paintAv0 = c.paintAv;
+  c.paintAv = function (el) { paintAv0.call(this, el); if (el) applyFrame(el); };
+  const fetch0 = c.fetchProfiles;
+  c.fetchProfiles = async function (ids, force) { (ids || []).forEach(i => i && want(i)); return fetch0.call(this, ids, force); };
+
+  /* ---------- Profile card: plan chip and name colour ---------- */
+  let shownUid = null;
+  function paintCard() {
+    const uid = shownUid, card = $('pfOverlay'); if (!uid || !card || card.hidden) return;
+    const name = $('pfName'), plan = pl[uid], line = name.parentElement;
+    name.classList.remove('nf-name-ultra', 'nf-name-proplus');
+    if (plan === 'ultra') name.classList.add('nf-name-ultra'); else if (plan === 'proplus') name.classList.add('nf-name-proplus');
+    let chip = $('pfPlan'); if (!chip) { chip = make('span', 'pf-plan'); chip.id = 'pfPlan'; line.append(chip); }
+    chip.hidden = !plan; chip.className = 'pf-plan ' + (plan || ''); chip.textContent = plan ? planName(plan) : '';
+  }
+  document.addEventListener('nightowl:profile', e => { shownUid = e.detail; want(shownUid); if (shownUid in fr) paintCard(); });
+  document.addEventListener('nightowl:auth', () => { for (const k in fr) delete fr[k]; for (const k in pl) delete pl[k]; });
+
+  /* ---------- Settings > Profile > Profile frame ---------- */
+  const SPECIAL = ['wings', 'spikes'];   // only shown to the people who can use them
+  let owned = [], loaded = false;
+  document.body.insertAdjacentHTML('beforeend', '<div class="st-overlay nf-modal" id="nfModal" hidden><div class="st-box nf-box" role="dialog" aria-modal="true" aria-label="Profile frames"><h2>Profile frames</h2><p class="nf-sub" id="nfSub"></p><button type="button" class="st-x" id="nfClose" aria-label="Close">✕</button><div id="nfBody"></div></div></div>');
+  const closeModal = () => { $('nfModal').hidden = true; };
+  $('nfClose').addEventListener('click', closeModal);
+  $('nfModal').addEventListener('click', e => { if (e.target.id === 'nfModal') closeModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('nfModal').hidden) closeModal(); });
+
+  function option(f, has) {
+    const me = C().user?.id, on = f ? fr[me] === f : !fr[me], src = $('topAvatar');
+    const b = make('button', 'nf-opt' + (f ? '' : ' nf-none') + (on ? ' on' : '') + (has ? '' : ' locked')); b.type = 'button'; b.dataset.f = f;
+    b.setAttribute('aria-pressed', String(on));
+    const stage = make('span', 'nf-stage'), p = make('span', 'nf-prev nf-md' + (f ? ' has-frame nf-' + f : '')), pic = make('span', 'nf-pic');
+    p.style.setProperty('--sz', f ? '58px' : '42px');
+    if (src) { pic.style.backgroundImage = src.style.backgroundImage; pic.style.backgroundColor = getComputedStyle(src).backgroundColor; pic.textContent = src.classList.contains('has-img') ? '' : src.textContent; }
+    p.append(pic); stage.append(p);
+    const state = f ? (has ? (on ? 'Equipped' : 'Unlocked') : '🔒 ' + CAT[f].need) : (on ? 'Equipped' : 'Default');
+    b.append(stage, make('span', 'nf-name', f ? CAT[f].name : 'No frame'), make('small', '', state));
+    if (on) b.append(make('i', 'nf-check', '✓'));
+    return b;
+  }
+  function group(title, state, cards, tier) {
+    const g = make('section', 'nf-group'), head = make('div', 'nf-ghead'), grid = make('div', 'nf-grid');
+    head.append(make('h3', '', title));
+    if (tier && !tier.open) { const up = make('button', 'nf-up', 'Get ' + tier.label + ' →'); up.type = 'button'; up.dataset.go = 'plans'; head.append(up); }
+    else if (state) head.append(make('span', 'nf-state' + (state === 'Unlocked' ? ' ok' : ''), state));
+    grid.append(...cards); g.append(head, grid); return g;
+  }
+  /* Order: no frame, your exclusive frames, then plan frames (the plans you have first, then the cheapest), weekly champion frames last */
+  function render() {
+    const has = f => owned.includes(f), kids = [option('', true)];
+    const exclusive = ORDER.filter(f => (SPECIAL.includes(f) || CAT[f].need.startsWith('Week')) && has(f));
+    if (exclusive.length) kids.push(group('Exclusive', 'Yours', exclusive.map(f => option(f, true))));
+    const tiers = TIERS.map(t => { const list = inTier(t.need); return { ...t, list, open: list.every(has) }; }).sort((a, b) => b.open - a.open);
+    tiers.forEach(t => kids.push(group(t.label, t.open ? 'Unlocked' : '', t.list.map(f => option(f, has(f))), t)));
+    const weekly = ORDER.filter(f => CAT[f].need.startsWith('Week') && !has(f));
+    if (weekly.length) kids.push(group('Weekly champions', 'Top 3 focusers each week', weekly.map(f => option(f, false))));
+    $('nfSub').textContent = loaded ? `${owned.length} unlocked · the frame you pick shows on every picture of you` : 'Loading your frames…';
+    $('nfBody').replaceChildren(...kids);
+  }
+  $('nfBody').addEventListener('click', async e => {
+    if (e.target.closest('.nf-up')) { closeModal(); $('stClose')?.click(); window.navigate?.('plans'); return; }
+    const b = e.target.closest('.nf-opt'); if (!b) return;
+    const f = b.dataset.f, me = C().user?.id; if (!me) return;
+    if (b.classList.contains('locked')) {
+      say(`${CAT[f].name} needs ${CAT[f].need}.`);
+      if (/^(Pro|Pro\+|Ultra)$/.test(CAT[f].need)) { closeModal(); $('stClose')?.click(); window.navigate?.('plans'); }
+      return;
+    }
+    const { error } = await C().client.rpc('set_frame', { f: f || 'none' });
+    if (error) return say(missing(error) ? 'Run nightowl_frames_plans.sql in Supabase first.' : error.message);
+    fr[me] = f || null; C().paintAvatars(); render(); say(f ? 'Frame equipped ✦' : 'Frame removed');
+  });
+  const photoRow = $('stEdit')?.closest('.st-row');
+  if (photoRow) {
+    const r = make('div', 'st-row'), btn = make('button', 'st-pill', 'Choose'); btn.type = 'button'; btn.id = 'stFrame';
+    r.append(make('span', '', 'Profile frame'), btn); photoRow.after(r);
+    const pr = make('div', 'st-row'), num = make('input', 'auth-input'), save = make('button', 'st-pill', 'Save'); save.type = 'button';
+    num.type = 'tel'; num.maxLength = 20; num.placeholder = 'Phone number'; num.setAttribute('aria-label', 'Phone number'); num.style.cssText = 'flex:1;min-width:0;margin:0 10px';
+    pr.append(make('span', '', 'Phone number'), num, save); r.after(pr);
+    let typed = false;
+    const fill = () => { if (!typed) num.value = C().user?.user_metadata?.phone || ''; };
+    num.addEventListener('input', () => { typed = true; });
+    document.addEventListener('click', () => setTimeout(fill, 0));
+    document.addEventListener('nightowl:auth', () => { typed = false; setTimeout(fill, 0); });
+    save.addEventListener('click', async () => {
+      const phone = num.value.trim();
+      if (!C().user) return say('Sign in first.');
+      if (!/^\+?[0-9 -]{8,20}$/.test(phone)) return say('Enter a valid phone number.');
+      const { error } = await C().client.auth.updateUser({ data: { phone } });
+      say(error ? error.message : 'Phone number saved');
+    });
+    btn.addEventListener('click', async () => {
+      if (!C().user) return say('Sign in first.');
+      owned = []; loaded = false; render(); $('nfModal').hidden = false;
+      const [fm, rl] = await Promise.all([C().client.rpc('my_frames'), C().client.rpc('my_role')]);
+      if (fm.error) return say(missing(fm.error) ? 'Run nightowl_frames_plans.sql in Supabase first.' : fm.error.message);
+      // admins and co-admins have every frame open: plan, champion and special ones
+      owned = rl.data ? [...ORDER] : (fm.data || []); loaded = true; render();
+    });
+  }
+
+  /* ---------- Last week's champions, on the leaderboard ---------- */
+  const hm = m => m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;
+  async function champs() {
+    const lb = $('leaderboard'); if (!lb || !C().user) return;
+    let box = $('nfChamps');
+    if (!box) { box = make('article', 'panel nf-champs'); box.id = 'nfChamps'; lb.querySelector('.section-heading').after(box); }
+    const { data, error } = await C().client.rpc('weekly_winners');
+    if (error || !data?.length) { box.hidden = true; return; }
+    box.hidden = false;
+    const ends = new Date(data[0].frame_ends), row = make('div', 'row');
+    data.forEach(w => {
+      const a = make('span', 'avatar', (w.name || 'S')[0].toUpperCase()); a.dataset.uid = w.user_id;
+      const t = make('div'); t.append(make('b', '', w.name), make('small', '', `${['🥇', '🥈', '🥉'][w.rank - 1]} ${hm(w.minutes)} last week`));
+      const d = make('div', 'nf-champ'); d.append(a, t); row.append(d);
+    });
+    box.replaceChildren(make('p', 'eyebrow', 'LAST WEEK’S CHAMPIONS'), make('h2', '', 'Top 3 wear a champion frame this week'),
+      make('p', 'muted', `Gold, silver and bronze frames stay until ${ends.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' })}.`), row);
+    C().fetchProfiles?.(data.map(w => w.user_id)); C().paintAvatars();
+  }
+  document.querySelector('.nav-item[data-view="leaderboard"]')?.addEventListener('click', champs);
+
+  /* ---------- Plans page ---------- */
+  const side = document.querySelector('.nav-item[data-view="cards"]') || document.querySelector('.nav-item[data-view="leaderboard"]');
+  const nav = make('button', 'nav-item'); nav.type = 'button'; nav.dataset.view = 'plans';
+  nav.innerHTML = '<span>✦</span> Plans';
+  const cat = make('div', 'workspace-label nav-cat', 'BILLING'); side?.after(cat); cat.after(nav);
+  nav.addEventListener('click', () => window.navigate?.('plans'));
+
+  const sec = make('section', 'view'); sec.id = 'plans';
+  const grid = make('div', 'pl-grid');
+  PLANS.forEach(p => {
+    const card = make('article', 'pl-card' + (p.hot ? ' hot' : '')); card.dataset.plan = p.id;
+    if (p.hot) { const t = make('span', 'pl-tag'); t.innerHTML = '👑 Most Popular'; card.append(t); }
+    const price = make('div', 'pl-price'); price.append(make('em', '', 'EGP'), document.createTextNode(p.price), make('small', '', '/ month'));
+    const btn = make('button', 'pl-btn', 'Get ' + p.name); btn.type = 'button';
+    btn.addEventListener('click', async () => {
+      if (!C().user) return say('Sign in first, then choose a plan.');
+      const label = btn.textContent; btn.disabled = true; btn.textContent = 'Opening checkout…';
+      try {
+        const { data, error } = await C().client.functions.invoke('create-checkout', { body: { plan: p.id } });
+        let msg = data?.error;
+        if (error && !msg) { try { msg = (await error.context.json()).error; } catch { msg = error.message; } }
+        if (!data?.url) throw new Error(msg || 'Could not start the payment.');
+        location.href = data.url;                       // Fawaterak checkout: card (Visa / Meeza) or mobile wallet
+      } catch (e) { say(e.message || 'Could not start the payment.'); btn.disabled = false; btn.textContent = label; }
+    });
+    const ul = make('ul'); p.list.forEach(t => ul.append(make('li', '', t)));
+    card.append(make('h3', '', p.name), price, make('p', 'pl-sub', p.sub), btn, make('p', 'pl-bill', '30 days per payment'));
+    if (p.incl) card.append(make('p', 'pl-incl', p.incl)); else card.append(make('p', 'pl-incl', 'Includes:'));
+    card.append(ul); grid.append(card);
+  });
+  const manual = make('section', 'pl-manual');
+  const pmAdmin = make('div', 'pm-admin'); pmAdmin.hidden = true;   // old transfer requests still waiting
+  manual.append(pmAdmin);
+  /* ---------- Plan codes, and admin gives plans ---------- */
+  document.head.append(make('style', '', `
+.cd-card{margin-top:22px;padding:22px;border-radius:18px;background:linear-gradient(160deg,#211845,#141522 60%);border:1px solid #4b3a86;display:grid;gap:12px;text-align:left}
+.adm-tab[hidden]{display:none}.cd-card h3{margin:0;font:700 20px var(--display);color:#fff}.cd-card p{margin:0;color:#a7a3bd;font-size:14px}
+.cd-line{display:flex;gap:10px;flex-wrap:wrap}.cd-line>input{flex:1;min-width:0}
+.cd-in{width:100%;box-sizing:border-box;padding:13px 15px;border-radius:12px;border:1px solid #38325a;background:#0c0d16;color:#fff;font:inherit}
+.cd-in:focus-visible{outline:2px solid #a58bff;outline-offset:1px}
+.cd-btn{padding:13px 20px;border:0;border-radius:12px;background:#8b74f0;color:#fff;font-weight:700;cursor:pointer}.cd-btn:disabled{opacity:.5}
+.cd-pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px}
+.cd-pick button{padding:11px;border-radius:12px;border:1px solid #38325a;background:#0c0d16;color:#c9c5dd;font-weight:700;cursor:pointer}
+.cd-pick button[aria-pressed=true]{background:#3a2a78;border-color:#a58bff;color:#fff}
+.cd-code{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:16px;border:2px dashed #a58bff;border-radius:14px}
+.cd-code[hidden]{display:none}.cd-code strong{font:700 22px monospace;color:#fff;letter-spacing:1px;user-select:all}
+.cd-person{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:#0c0d16;color:#e6e3f5;overflow-wrap:anywhere}`));
+  const field = hint => { const i = make('input', 'cd-in'); i.placeholder = hint; i.setAttribute('aria-label', hint); return i; };
+  const button = (text, fn) => { const b = make('button', 'cd-btn', text); b.type = 'button'; b.addEventListener('click', async () => { b.disabled = true; await fn(); b.disabled = false; }); return b; };
+  const line = (...kids) => { const d = make('div', 'cd-line'); d.append(...kids); return d; };
+  const picker = (items, start) => {
+    const el = make('div', 'cd-pick'); el.value = start;
+    const paint = () => [...el.children].forEach((b, i) => b.setAttribute('aria-pressed', String(items[i][0] === el.value)));
+    items.forEach(([v, label]) => { const b = make('button', '', label); b.type = 'button'; b.addEventListener('click', () => { el.value = v; paint(); }); el.append(b); });
+    paint(); return el;
+  };
+  const codeIn = field('OWL-XXXXXXXXXXXX');
+  const redeem = make('div', 'cd-card');
+  redeem.append(make('h3', '', '🎁 Have a code?'), make('p', '', 'Enter it here and your plan switches on right away.'), line(codeIn, button('Use code', async () => {
+    if (!C().user) return say('Sign in first.');
+    if (!codeIn.value.trim()) return say('Enter a code.');
+    const { data, error } = await C().client.rpc('redeem_code', { p_code: codeIn.value });
+    if (error) return say(error.message);
+    say(`${planName(data)} is now on`); setTimeout(() => location.reload(), 1200);
+  })));
+  const give = make('div', 'cd-card'); window.nightGive = give;
+  const planSel = picker(PLANS.map(p => [p.id, p.name]), 'pro');
+  const days = picker([[7, '7 days'], [30, '30 days'], [90, '90 days'], [365, '1 year']], 30);
+  const shown = make('strong'), codeBox = make('div', 'cd-code'); codeBox.hidden = true;
+  const copy = () => navigator.clipboard?.writeText(shown.textContent).then(() => say('Code copied'), () => {});
+  codeBox.append(shown, button('Copy', copy));
+  const create = button('✨ Create code', async () => {
+    const { data, error } = await C().client.rpc('admin_create_code', { p_plan: planSel.value, p_days: days.value });
+    if (error) return say(error.message);
+    shown.textContent = data; codeBox.hidden = false;
+  });
+  const who = field('Name or email'), found = make('div', 'cd-pick'); found.style.gridTemplateColumns = '1fr';
+  const search = button('Search', async () => {
+    const { data, error } = await C().client.rpc('staff_users', { q: who.value.trim() });
+    if (error) return say(error.message);
+    found.replaceChildren(...(data.length ? data.slice(0, 8).map(u => {
+      const row = make('div', 'cd-person');
+      row.append(make('span', '', `${u.name} · ${u.email || ''}`), button('Give plan', async () => {
+        const res = await C().client.rpc('admin_set_plan', { target: u.id, p: planSel.value, days: days.value });
+        say(res.error ? res.error.message : `${u.name} now has ${planName(planSel.value)}`);
+      }));
+      return row;
+    }) : [make('p', '', 'Nobody found. Try another name.')]));
+  });
+  give.append(make('h3', '', '👑 Admin: codes and gifts'), make('p', '', '1. Choose the plan and how long it lasts.'), planSel, days,
+    make('p', '', '2. Create a code to send to someone…'), create, codeBox,
+    make('p', '', '…or give the plan straight to a person.'), line(who, search), found);
+  manual.append(redeem);
+  const WHEN = d => new Date(d).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const STATE = { pending: 'Waiting for approval', approved: 'Approved', rejected: 'Rejected' };
+  async function loadManual() {
+    if (manual.hidden || !C().user) return;
+    const rl = await C().client.rpc('my_role');
+    pmAdmin.textContent = ''; pmAdmin.hidden = rl.data !== 'admin';
+    if (rl.data !== 'admin') return;
+    const { data } = await C().client.rpc('admin_manual_payments');
+    const pending = (data || []).filter(r => r.status === 'pending');
+    pmAdmin.hidden = !pending.length;
+    if (pending.length) pmAdmin.append(make('h3', '', 'Wallet payments to check'));
+    pending.forEach(r => {
+      const row = make('div', 'pm-req'), ok = make('button', 'pm-ok', 'Approve'), no = make('button', 'pm-no', 'Reject');
+      ok.type = no.type = 'button';
+      const act = async yes => {
+        ok.disabled = no.disabled = true;
+        const res = await C().client.rpc('admin_review_payment', { p_id: r.id, p_approve: yes });
+        if (res.error) { say(res.error.message); ok.disabled = no.disabled = false; return; }
+        say(yes ? 'Plan switched on' : 'Request rejected'); loadManual();
+      };
+      ok.addEventListener('click', () => act(true)); no.addEventListener('click', () => act(false));
+      row.append(make('span', '', `${r.name} · ${planName(r.plan)} · ${r.amount_egp} EGP · from ${r.sender}${r.txn_ref ? ' · ref ' + r.txn_ref : ''} · ${WHEN(r.created_at)}`), ok, no);
+      pmAdmin.append(row);
+    });
+  }
+
+  const head = make('div', 'pl-head');
+  head.innerHTML = '<h1>Plans made for every <span>night owl</span></h1><p>Pick a plan, unlock profile frames and badges, and show them off in every room.</p>';
+  const wrap = make('div', 'pl-wrap'); wrap.append(head, grid, manual, make('p', 'pl-note')); wrap.lastChild.id = 'plMine'; sec.append(wrap);
+  document.getElementById('leaderboard')?.after(sec);
+
+  async function mine() {
+    const out = $('plMine'), me = C().user?.id; if (!out) return;
+    grid.querySelectorAll('.pl-btn').forEach(b => { b.disabled = false; b.textContent = 'Get ' + b.closest('.pl-card').querySelector('h3').textContent; });
+    out.textContent = ''; if (!me) return;
+    loadManual();
+    const rl = await C().client.rpc('my_role');
+    if (rl.data) {
+      grid.querySelectorAll('.pl-btn').forEach(b => { b.disabled = true; b.textContent = 'Included'; });
+      return;
+    }
+    const { data, error } = await C().client.rpc('my_plan'); if (error || !data) return;
+    const card = grid.querySelector(`[data-plan="${data.plan}"]`), b = card?.querySelector('.pl-btn');
+    if (b) { b.disabled = true; b.textContent = 'Your plan'; }
+    out.textContent = `You have ${planName(data.plan)} until ${new Date(data.expires_at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}.`;
+  }
+  nav.addEventListener('click', mine);
+
+  /* Sidebar "Upgrade to unlock more" card: hidden only for people who already have a plan */
+  const upCard = $('upgradeCard');
+  async function syncUpgrade() {
+    if (!upCard) return;
+    if (!C().user) { upCard.hidden = false; return; }
+    try {
+      const { data } = await C().client.rpc('my_plan');
+      upCard.hidden = !!(data && data.plan && data.plan !== 'none');
+    } catch { upCard.hidden = false; }
+  }
+  document.addEventListener('nightowl:auth', syncUpgrade);
+  syncUpgrade();
+
+  /* Back from checkout: Fawaterak redirects to ?checkout=success|pending|fail.
+     The page never switches a plan on by itself; it only waits for the verified webhook to do it, then shows the result. */
+  (async function backFromCheckout() {
+    const q = new URLSearchParams(location.search);
+    const state = q.get('checkout');
+    if (!state) return;
+    const done = state === 'success', pending = state === 'pending';
+    history.replaceState(null, '', location.pathname + location.hash);
+    for (let i = 0; i < 30 && !C().user; i++) await new Promise(r => setTimeout(r, 500));
+    if (!C().user) return;
+    window.navigate?.('plans');
+    if (pending) return say('Your payment is pending. Your plan switches on as soon as it is confirmed.');
+    if (!done) return say('The payment was not completed.');
+    say('Payment received. Activating your plan…');
+    for (let i = 0; i < 15; i++) {
+      const { data } = await C().client.rpc('my_plan');
+      if (data && data.plan) {
+        for (const k in fr) delete fr[k]; for (const k in pl) delete pl[k];
+        C().paintAvatars?.(); mine(); syncUpgrade();
+        return say(`Your ${planName(data.plan)} plan is active ✦`);
+      }
+      await new Promise(r => setTimeout(r, 2000));
+    }
+    say('Payment confirmed. Your plan will show up in a minute; refresh if it does not.');
+  })();
+})();
+
+/* ===== frames-code.js: frames drawn in code (SVG), no picture files ===== */
+(() => {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const rep = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('');
+  const anim = (type, values, dur, begin = 0) => still ? '' :
+    `<animateTransform attributeName="transform" type="${type}" values="${values}" dur="${dur}s" begin="-${begin}s" repeatCount="indefinite" additive="sum"/>`;
+  const fade = (dur, begin) => still ? '' :
+    `<animate attributeName="opacity" values="1;.2;1" dur="${dur}s" begin="-${begin}s" repeatCount="indefinite"/>`;
+  const at = (deg, r, inner) => `<g transform="rotate(${deg} 100 100) translate(100 ${100 - r})">${inner}</g>`;
+  const ring = (c, w, r = 77, extra = '') => `<circle cx="100" cy="100" r="${r}" fill="none" stroke="${c}" stroke-width="${w}" ${extra}/>`;
+  const spin = (inner, dur, back) => `<g>${anim('rotate', back ? '360 100 100;0 100 100' : '0 100 100;360 100 100', dur)}${inner}</g>`;
+  const star = (c, s) => `<path d="M0 -${s}Q0 0 ${s} 0Q0 0 0 ${s}Q0 0 -${s} 0Q0 0 0 -${s}Z" fill="${c}"/>`;
+  const fly = (c, i) => `<g>${anim('scale', '1 1;.35 1;1 1', 1.1, i * .3)}<path d="M0 0C-4-12-18-11-13-1C-17 8-5 10 0 2C5 10 17 8 13-1C18-11 4-12 0 0Z" fill="${c}"/></g><path d="M0-4V7" stroke="#fff" stroke-width="1.5"/>`;
+  const rose = () => `<circle r="10" fill="#8e1230"/><path d="M-6-2Q0-10 6-2Q6 6-1 6Q-6 3-3-2Q1-5 3 0Q1 3-1 1" fill="none" stroke="#ff6b86" stroke-width="1.6"/>`;
+  const leaf = c => `<path d="M0 0Q8-9 18 0Q8 8 0 0Z" fill="${c}"/>`;
+
+  const feather = (x, y, tx, ty, w, fill) => {
+    const dx = tx - x, dy = ty - y, l = Math.hypot(dx, dy), nx = -dy / l * w, ny = dx / l * w, mx = x + dx * .5, my = y + dy * .5;
+    return `<path d="M${x} ${y}Q${mx + nx} ${my + ny} ${tx} ${ty}Q${mx - nx} ${my - ny} ${x} ${y}Z" fill="${fill}" stroke="#c9b6d6" stroke-width=".7"/><path d="M${x} ${y}L${x + dx * .8} ${y + dy * .8}" stroke="#8c7596" stroke-width=".6"/>`;
+  };
+  const row = (list, w, fill) => list.map(f => feather(...f, w, fill)).join('');
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const layer = (n, reach, w, fill, edge, lift, begin) => `<g>${anim('rotate', `0 62 92;${lift} 62 92;0 62 92`, 2.6, begin)}` + rep(n, i => {
+    const t = i / (n - 1), u = 1 - t, x = lerp(42, 58, t), y = lerp(24, 108, t);
+    const tx = lerp(x, u * u * 3 - 2 * u * t * 8 + t * t * 58, reach), ty = lerp(y, u * u * 34 + 2 * u * t * 165 + t * t * 188, reach);
+    const mx = (x + tx) / 2, my = (y + ty) / 2, l = Math.hypot(tx - x, ty - y), nx = -(ty - y) / l * w, ny = (tx - x) / l * w;
+    return `<path d="M${x} ${y}Q${mx + nx} ${my + ny} ${tx} ${ty}Q${mx - nx * .5} ${my - ny * .5} ${x} ${y}Z" fill="${fill}" stroke="${edge}" stroke-width=".8"/>`;
+  }) + '</g>';
+  const wing = () => `<defs><radialGradient id="wg" gradientUnits="userSpaceOnUse" cx="62" cy="90" r="115"><stop offset=".2" stop-color="#07040c"/><stop offset=".7" stop-color="#28123f"/><stop offset="1" stop-color="#7d3cc4"/></radialGradient></defs>` +
+    `<g>${anim('rotate', '0 66 96;11 66 96;0 66 96', 2.6)}` + layer(11, 1, 10, 'url(#wg)', '#b98cff', 3, 2.3) + layer(10, .68, 9, '#1c0e2c', '#8a5cc8', 2, 2.45) + layer(9, .4, 8, '#2e1847', '#a879e0', 1, 0) +
+    `<path d="M66 90C62 58 52 30 38 8C35 20 28 27 18 34C30 32 37 36 42 45C52 62 57 77 66 90Z" fill="#12081e" stroke="#e3ccff" stroke-width="1.5"/></g>`;
+  // an eye that closes and opens
+  const eye = (x, y, r, iris, begin = 0) => `<g transform="translate(${x} ${y})"><g>${still ? '' : `<animateTransform attributeName="transform" type="scale" values="1 1;1 1;1 .08;1 1;1 1" keyTimes="0;.88;.92;.96;1" dur="4s" begin="-${begin}s" repeatCount="indefinite"/>`}` +
+    `<circle r="${r}" fill="${iris}"/><ellipse rx="${r * .28}" ry="${r * .75}" fill="#0b0714"/><circle cx="${r * .35}" cy="${-r * .35}" r="${r * .2}" fill="#fff"/></g></g>`;
+  // an eyelid that drops over an eye in a picture frame
+  const lid = (x, y, rx, ry, fill, begin = 0) => still ? '' : `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="0" fill="${fill}"><animate attributeName="ry" values="0;0;${ry};0;0" keyTimes="0;.88;.92;.96;1" dur="4s" begin="-${begin}s" repeatCount="indefinite"/></ellipse>`;
+  const twinkle = (pts, c) => pts.map(([x, y], i) => `<g transform="translate(${x} ${y})"><g>${fade(1.8, i * .4)}${star(c, 5)}</g></g>`).join('');
+  const ghost = (deg, i) => at(deg, 82, `<g>${anim('translate', '0 0;0 -5;0 0', 2.6, i)}<path d="M-12 12V-2A12 12 0 0 1 12-2V12L6 8L0 13L-6 8Z" fill="#eef0ff"/>${eye(-4, -2, 2.8, '#3b2a70', i)}${eye(4, -2, 2.8, '#3b2a70', i)}</g>`);
+
+  const art = {
+    owl: ring('#7c5cff', 5) + ring('#8fe3ff', 1.5, 84) +
+      `<path d="M58 44L52 6L82 24Q100 16 118 24L148 6L142 44Q100 30 58 44Z" fill="#2a1a5e" stroke="#b9a4ff" stroke-width="2"/>` +
+      eye(84, 30, 9, '#c9a6ff') + eye(116, 30, 9, '#c9a6ff') + `<path d="M95 38H105L100 49Z" fill="#8fe3ff"/>` +
+      twinkle([[22, 62], [180, 80], [150, 178], [40, 165]], '#d9ccff'),
+
+    cat: ring('#15101f', 8, 80) + ring('#ff9ad5', 1.5, 86) +
+      `<path d="M46 50L42 6L82 28Q100 22 118 28L158 6L154 50Q100 24 46 50Z" fill="#15101f" stroke="#ff9ad5" stroke-width="1.5"/>` +
+      eye(82, 33, 7, '#ffd84a') + eye(118, 33, 7, '#ffd84a') +
+      `<g>${anim('rotate', '-7 150 165;9 150 165;-7 150 165', 2.4)}<path d="M145 165Q200 170 182 112" fill="none" stroke="#15101f" stroke-width="10" stroke-linecap="round"/></g>`,
+
+    ghost: spin(ring('#8f86ff', 2, 80, 'stroke-dasharray="18 14"'), 20) + [40, 140, 230, 320].map(ghost).join(''),
+
+    watchers: ring('#1b1030', 9, 80) + spin(ring('#8b5cf6', 2, 86, 'stroke-dasharray="60 30"'), 9) +
+      [0, 52, 104, 156, 208, 260, 312].map((d, i) => at(d, 81, `<ellipse rx="14" ry="10" fill="#120a22" stroke="#8b5cf6"/>${eye(0, 0, 7, ['#ff4d6d', '#c9a6ff', '#5ee7ff'][i % 3], i * .7)}`)).join(''),
+
+    wings: wing() + `<g transform="translate(200 0) scale(-1 1)">${wing()}</g>` + twinkle([[20, 20], [180, 26], [12, 150], [188, 140]], '#d9b8ff'),
+
+    butterfly: `<path d="M62 30C8 62 12 162 92 180C130 189 165 172 178 142C150 168 104 176 70 158C24 132 24 66 62 30Z" fill="#6b3fd4" opacity=".85"/>` +
+      spin(rep(14, i => at(i * 26, 80 + (i % 3) * 5, `<g>${fade(1.6 + i % 4 * .4, i * .3)}${star('#e6d5ff', 3 + i % 3)}</g>`)), 40) +
+      [205, 250, 300, 125, 20].map((d, i) => at(d, 77, `<g>${anim('translate', '0 0;0 -5;0 0', 2.4, i)}${fly(i % 2 ? '#8f7bff' : '#d9a6ff', i)}</g>`)).join(''),
+
+    wreath: ring('#a86be0', 4) + ring('#f1c6ff', 1.5, 83) +
+      `<g transform="translate(47 45) rotate(-30)"><path d="M6-17A18 18 0 1 0 17 8A14 14 0 0 1 6-17Z" fill="#ffeefe"/></g>` +
+      spin(rep(12, i => at(i * 30, 82, `<g>${fade(2, i * .35)}${star('#fff', 4)}</g>`)), 30) +
+      [55, 100, 205, 250].map((d, i) => at(d, 79, fly(i % 2 ? '#8fb4ff' : '#eaa8ff', i))).join('') +
+      `<g transform="translate(146 160)">${anim('translate', '0 0;0 -4;0 0', 3)}<path d="M-15-6L-13-25L-3-15H5L14-25L16-6Q18 13 0 14Q-18 13-15-6Z" fill="#fff" stroke="#c99be8"/>${eye(-6, -3, 3, '#7a4fd0')}${eye(7, -3, 3, '#7a4fd0')}<path d="M-2 4Q0 6 2 4" stroke="#8a4a78" fill="none"/></g>`,
+
+    roses: ring('#6d1b2c', 2.5) + spin(ring('#9b8a90', 1.5, 83, 'stroke-dasharray="40 8"') + rep(20, i => at(i * 18, 83, '<path d="M-3 0L0-7L3 0Z" fill="#b9a7ad"/>')), 45) +
+      [45, 118, 135, 300].map((d, i) => at(d, 78, `<g transform="rotate(${-d})">${leaf('#a9b3ad')}<g transform="rotate(180)">${leaf('#8d9a94')}</g><g>${anim('scale', '1;1.12;1', 3, i)}${rose()}</g></g>`)).join('') +
+      rep(9, i => at(i * 40 + 10, 86, `<circle r="2.6" fill="#c92445">${fade(2.2, i * .5)}</circle>`)),
+
+    fangs: (() => {
+      const move = (d, inner) => `<g transform="translate(0 ${d > 0 ? 0 : 200}) scale(1 ${d})"><g transform="translate(0 ${still ? -78 : 0})">` +
+        (still ? '' : `<animateTransform attributeName="transform" type="translate" values="0 -78;0 -78;0 0;0 0;0 -78" keyTimes="0;.55;.66;.8;1" dur="4.5s" repeatCount="indefinite"/>`) + inner + '</g></g>';
+      const mouth = `<path d="M0 -20H200V101H0Z" fill="#2b0510"/>`;
+      const teeth = `<path d="M0 -20H200V66Q100 84 0 66Z" fill="#5c0d1f"/><path d="M14 66L34 74L46 128L60 77L74 80L84 100L94 82L106 82L116 100L126 80L140 77L154 128L166 74L186 66Q100 90 14 66Z" fill="#fff" stroke="#2a2030" stroke-width="1.5"/>`;
+      return `<defs><clipPath id="mouth"><circle cx="100" cy="100" r="88"/></clipPath></defs><g clip-path="url(#mouth)">` +
+        move(1, mouth) + move(-1, mouth) + move(1, teeth) + move(-1, teeth) + '</g>' + ring('#0c0a10', 8, 90) + ring('#c9304a', 2, 95);
+    })(),
+
+    anger: spin(ring('#e3172b', 4, 77, 'stroke-linecap="round" stroke-dasharray="90 26 40 30"'), 7) + spin(ring('#ff6673', 2, 84, 'stroke-dasharray="22 60"'), 5, true) +
+      `<g transform="translate(155 45)"><g>${anim('scale', '1;1.3;.95;1.2;1', .9)}<path d="M-20-6Q-6-6-6-20M6-20Q6-6 20-6M20 6Q6 6 6 20M-6 20Q-6 6-20 6" fill="none" stroke="#e3172b" stroke-width="6" stroke-linecap="round"/></g></g>` +
+      `<g transform="translate(40 158)"><g>${anim('rotate', '-10;10;-10', .5)}<circle r="19" fill="#fff" stroke="#999"/><path d="M0-11V3M0 10v1" stroke="#c0182b" stroke-width="5" stroke-linecap="round"/></g></g>`,
+
+    akatsuki: `<circle cx="100" cy="178" r="17" fill="#e2502f">${fade(4, 0)}</circle><path d="M62 180H138M74 188H126" stroke="#ffd9a0" stroke-width="3" stroke-linecap="round"/>` +
+      spin(ring('#8f1626', 6, 77, 'stroke-linecap="round" stroke-dasharray="130 18 70 24"') + ring('#e8d8cf', 2, 83, 'stroke-dasharray="50 45"'), 18) +
+      spin(rep(9, i => at(i * 40, 84 + i % 2 * 6, `<g>${anim('rotate', '0;360', 3 + i % 3)}<path d="M0-6Q7-2 0 7Q-5 0 0-6Z" fill="#ff8a7a"/></g>`)), 14, true)
+  };
+
+  const css = Object.entries(art).map(([k, body]) => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="400" height="400">${body}</svg>`;
+    return `.has-frame.nf-${k}{${k === 'wings' ? '' : '--s:1.5;'}--img:url("data:image/svg+xml,${encodeURIComponent(svg)}")}`;
+  }).join('\n');
+  const glow = (x, y, i) => `<circle cx="${x}" cy="${y}" r="4" fill="#ff2945">${still ? '' : `<animate attributeName="r" values="4;4;0;4;4" keyTimes="0;.88;.92;.96;1" dur="4s" begin="-${i * .2}s" repeatCount="indefinite"/>`}</circle>`;
+  const extra = {
+    polar: [2.1, lid(73.2, 23.6, 6.8, 7, '#e9e7e8') + lid(127, 23.6, 6.8, 7, '#e9e7e8')],
+    bones: [1.51, [[47, 36], [146, 28], [83, 13], [98, 15]].map(([x, y], i) => glow(x, y, i)).join('')],
+    dragon: [1.9, lid(150, 40, 6, 4, '#c97a00') + twinkle([[50, 30], [170, 120], [40, 150], [120, 175]], '#ffe58a')],
+    halo: [1.87, twinkle([[100, 6], [20, 80], [182, 90], [55, 160], [150, 160]], '#fff')],
+    spikes: [1.65, [[41, 54, 17, 12], [146, 54, 17, 17], [53, 155, 18, 18], [145, 152, 18, 19], [125, 18, 11, 7], [33, 82, 7, 7]].map(([x, y, a, b], i) => lid(x, y, a, b, '#16121c', i * .12)).join('')]
+  };
+  const probe = document.body.appendChild(document.createElement('i'));
+  const pictures = Object.entries(extra).map(([k, [size, over]]) => {
+    probe.className = 'nf-' + k;
+    const src = getComputedStyle(probe).getPropertyValue('--img').match(/data:image\/webp;base64,[^)"']+/)?.[0];
+    if (!src) return '';
+    const float = k === 'halo' || k === 'dragon' ? anim('translate', '0 0;0 -3;0 0', 3.5) : anim('translate', '0 0;0 -1.2;0 0', 3);
+    let body = `<g>${float}<image href="${src}" width="200" height="200"/>${over}</g>`;
+    if (k === 'dragon') body = `<g transform="translate(3 15)"><g>${anim('rotate', '0 97 85;360 97 85', 10)}<image href="${src}" width="200" height="200"/>${over}</g></g>`;
+    if (k === 'halo') {
+      const clip = (id, d) => `<clipPath id="${id}"><path d="${d}"/></clipPath>`;
+      const flap = (id, a, px) => `<g>${anim('rotate', `0 ${px} 66;${a} ${px} 66;0 ${px} 66`, 2.2)}<use href="#pic" clip-path="url(#${id})"/></g>`;
+      body = `<defs><image id="pic" href="${src}" width="200" height="200"/>${clip('top', 'M0 0H200V56H0Z')}${clip('l', 'M0 52H100V200H0Z')}${clip('r', 'M100 52H200V200H100Z')}</defs>` +
+        flap('l', 9, 58) + flap('r', -9, 142) + `<g>${float}<use href="#pic" clip-path="url(#top)"/></g>` + over;
+    }
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="400" height="400">${body}</svg>`;
+    return `.has-frame.nf-${k}{--s:${size};--img:url("data:image/svg+xml,${encodeURIComponent(svg)}")}`;
+  }).join('\n');
+  probe.remove();
+  document.head.append(Object.assign(document.createElement('style'), { textContent: css + '\n' + pictures }));
+})();
+
+/* ===== feedback.js: people write to the admin, the admin replies or deletes. Needs nightowl_feedback.sql ===== */
+(() => {
+  const C = () => window.NightOwlCloud, say = m => window.toast?.(m);
+  const pane = document.querySelector('[data-pane="about"]'); if (!pane) return;
+  const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const btn = (text, fn) => { const b = make('button', 'st-pill', text); b.type = 'button'; b.onclick = async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } }; return b; };
+  const area = hint => { const t = make('textarea', 'auth-input'); t.maxLength = 1000; t.rows = 3; t.placeholder = hint; t.setAttribute('aria-label', hint); return t; };
+  document.head.append(make('style', '', '.fb{display:grid;gap:10px;margin-top:16px}.fb h3{margin:6px 0 0;font:600 16px var(--display)}.fb textarea{width:100%;box-sizing:border-box;resize:vertical;margin:0}.fb>button{justify-self:start}.fb-item{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px}.fb-item p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.fb-acts{display:flex;gap:8px;flex-wrap:wrap}'));
+  const box = make('div', 'fb'), text = area('Write your message'), list = make('div', 'fb');
+  const table = () => C().client.from('feedback');
+  const problem = e => say(/feedback|42P01|PGRST205/.test((e.code || '') + e.message) ? 'Run nightowl_feedback.sql in Supabase first.' : e.message);
+  const done = async (query, msg) => { const { error } = await query; if (error) return problem(error); say(msg); await load(); };
+  box.append(make('h3', '', 'Send feedback'), text, btn('Send', async () => {
+    if (!C().user) return say('Sign in first.');
+    const body = text.value.trim(); if (!body) return say('Write a message first.');
+    const { error } = await table().insert({ body }); if (error) return problem(error);
+    text.value = ''; say('Message sent'); await load();
+  }), list);
+  pane.append(box);
+
+  async function fetchRows() {
+    if (!C()?.user || !C().client) return null;
+    const role = await C().client.rpc('my_role');
+    const { data, error } = await table().select('*').order('created_at', { ascending: false }).limit(100);
+    return error ? { error } : { admin: role.data === 'admin', rows: data, me: C().user.id };
+  }
+  async function load() {
+    const r = await fetchRows(); list.replaceChildren(); if (!r) return; if (r.error) return problem(r.error);
+    const mine = r.rows.filter(x => x.user_id === r.me && !(r.admin && x.admin_hidden));
+    if (r.admin) {
+      const inbox = r.rows.filter(x => !x.admin_hidden && x.user_id !== r.me);
+      const names = {};
+      if (inbox.length) (await C().client.from('profiles').select('id,display_name').in('id', inbox.map(x => x.user_id))).data?.forEach(p => { names[p.id] = p.display_name; });
+      list.append(make('h3', '', `Inbox (${inbox.length})`));
+      inbox.forEach(x => {
+        const item = make('div', 'fb-item'), answer = area('Your reply'), acts = make('div', 'fb-acts'); answer.value = x.reply || '';
+        acts.append(btn('Send reply', () => answer.value.trim() ? done(table().update({ reply: answer.value.trim() }).eq('id', x.id), 'Reply sent') : say('Write a reply first.')),
+          // a replied message is only hidden from the inbox, so the person can still read the reply
+          btn('Delete', () => done(x.reply ? table().update({ admin_hidden: true }).eq('id', x.id) : table().delete().eq('id', x.id), 'Deleted')));
+        item.append(make('b', '', names[x.user_id] || 'Student'), make('p', '', x.body), answer, acts); list.append(item);
+      });
+    }
+    if (mine.length) list.append(make('h3', '', 'Your messages'));
+    mine.forEach(x => {
+      const item = make('div', 'fb-item');
+      item.append(make('p', '', x.body), make('p', '', x.reply ? 'Reply: ' + x.reply : 'No reply yet'), btn('Delete', () => done(table().delete().eq('id', x.id), 'Deleted')));
+      list.append(item);
+    });
+  }
+  document.addEventListener('click', e => { if (e.target.closest?.('[data-tab="about"],[data-menu="about"]')) setTimeout(load, 0); });
+  let told = null;   // one notice per sign-in
+  document.addEventListener('nightowl:auth', () => { list.replaceChildren(); setTimeout(async () => {
+    const id = C()?.user?.id; if (!id || told === id) return; told = id;
+    const r = await fetchRows(); if (!r || r.error) return;
+    if (r.admin && r.rows.some(x => !x.reply && !x.admin_hidden && x.user_id !== r.me)) say('You have new feedback. Open Help & Feedback.');
+    else if (r.rows.some(x => x.user_id === r.me && x.reply)) say('You have a reply. Open Help & Feedback.');
+  }, 1500); });
+})();

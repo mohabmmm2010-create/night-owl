@@ -16,21 +16,14 @@
   <title>NightOwl — Focus together</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=8" />
-  <script>try{var t=localStorage.getItem("nightowl-theme")||"dark";var r=t==="system"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):t;document.documentElement.dataset.theme=r;document.querySelector("meta[name=theme-color]").content=r==="light"?"#f6f5fb":"#0b0d14"}catch(e){}</script>
-<style>.kpi strong .emo{display:inline-block!important;width:1em!important;height:1em!important;margin:0!important;position:static!important}.dgrid .wide{overflow-x:auto;min-width:0}</style>
-<style>
-/* one arrow for every dropdown, 16px from the right edge */
-select{-webkit-appearance:none!important;appearance:none!important;padding-right:44px!important;
-background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%238d87a3' stroke-width='2'/%3E%3C/svg%3E")!important;
-background-repeat:no-repeat!important;background-position:right 16px center!important;background-size:12px 8px!important}
-</style>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=23" />
+    <script>try{var t=localStorage.getItem("nightowl-theme")||"dark";var r=t==="system"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):t;document.documentElement.dataset.theme=r;document.querySelector("meta[name=theme-color]").content=r==="light"?"#f6f5fb":"#0b0d14"}catch(e){}</script>
 </head>
 <body>
   <noscript><p style="padding:24px;text-align:center">NightOwl needs JavaScript to run. Please enable it and reload.</p></noscript>
   <div class="landing" id="landing">
-    <nav class="l-nav"><a class="brand" href="#top"><img class="brand-logo" src="nightowl-logo.png" alt="NightOwl" /></a><div class="l-links"><a href="#features">Features</a><a href="#compare">Compare</a><a href="#faq">FAQ</a></div><button class="secondary-btn" data-enter type="button">Sign in</button></nav>
+    <nav class="l-nav"><a class="brand" href="#top"><img class="brand-logo" src="nightowl-logo.png" alt="NightOwl" /></a><div class="l-links"><a href="#features">Features</a><a href="#compare">Compare</a><a href="#faq">FAQ</a></div><button class="secondary-btn" data-enter data-signin type="button">Sign in</button></nav>
     <header class="l-hero" id="top"><div class="l-glow"></div>
       <p class="eyebrow">FREE · NO DOWNLOAD · BUILT FOR STUDENTS</p>
       <h1>Study rooms you actually <span>show up to.</span></h1>
@@ -58,15 +51,17 @@ background-repeat:no-repeat!important;background-position:right 16px center!impo
       <div class="workspace-label">WORKSPACE</div>
       <nav class="nav"><span class="nav-glide" id="navGlide" aria-hidden="true"></span>
         <button class="nav-item active" data-view="overview"><span>◫</span> Overview</button>
-        <button class="nav-item" data-view="rooms"><span>◎</span> Study rooms <em>NEW</em></button>
-        <button class="nav-item" data-view="friends"><span>♧</span> Friends <i id="frBadge" hidden></i></button>
-        <button class="nav-item" data-view="leaderboard"><span>♕</span> Leaderboard</button>
-        <button class="nav-item" data-view="tasks"><span>☷</span> My tasks</button>
-        <button class="nav-item" data-view="stats"><span>▥</span> Statistics</button>
-        <button class="nav-item" data-view="cards"><span>♡</span> Surprise cards <em>NEW</em></button>
+        <button class="nav-item" data-members data-view="rooms"><span>◎</span> Study rooms</button>
+        <button class="nav-item" data-members data-view="friends"><span>♧</span> Friends <i id="frBadge" hidden></i></button>
+        <button class="nav-item" data-members data-view="leaderboard"><span>♕</span> Leaderboard</button>
+        <button class="nav-item" data-members data-view="stats"><span>▥</span> Statistics</button>
+        <button class="nav-item" data-view="cards"><span>♡</span> Surprise cards</button>
       </nav>
       <div class="sidebar-bottom">
-        <div class="mini-card"><div class="mini-orb">✧</div><strong>Small steps add up.</strong><p>Show up for your goals today.</p></div>
+        <div class="upgrade-card" id="upgradeCard">
+          <div class="up-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg><b>Upgrade to unlock more</b></div>
+          <button class="up-btn" id="upgradeBtn" type="button" data-go="plans"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>Unlock</button>
+        </div>
         <div class="profile" role="button" tabindex="0"><span class="avatar">M</span><span><b>My workspace</b></span><span class="profile-more">•••</span></div>
       </div>
     </aside>
@@ -80,19 +75,19 @@ background-repeat:no-repeat!important;background-position:right 16px center!impo
       </header>
 
       <section class="view active" id="overview">
-        <div class="welcome-row"><div><p class="eyebrow">WELCOME BACK</p><h1>Make today <span>count.</span></h1><p class="muted">A little focus goes a long way. Ready when you are.</p></div><button class="primary-btn" data-go="rooms">＋ Join a study room</button></div>
+        <div class="welcome-row"><div><p class="eyebrow">WELCOME BACK</p><h1>Make today <span>count.</span></h1><p class="muted">A little focus goes a long way. Ready when you are.</p></div><button class="primary-btn" data-members data-go="rooms">＋ Join a study room</button></div>
         <div class="stats-grid">
           <article class="stat-card"><div class="stat-top"><span>FOCUS TIME TODAY</span><span class="stat-icon purple">◷</span></div><strong id="todayFocus">0<span> min</span></strong><small class="positive" id="streakText">Start a streak today</small><div class="goal"><i id="goalFill"></i></div><small class="muted" id="goalText"></small></article>
           <article class="stat-card"><div class="stat-top"><span>SESSIONS COMPLETED</span><span class="stat-icon blue">✓</span></div><strong id="sessionCount">0</strong><small class="muted">Every session matters</small></article>
           <article class="stat-card"><div class="stat-top"><span>TASKS COMPLETED</span><span class="stat-icon green">✧</span></div><strong id="taskCount">0<span> / <i id="allTaskCount">0</i></span></strong><small class="muted">One task at a time</small></article>
         </div>
         <div class="content-grid">
-          <article class="panel tasks-panel"><div class="panel-heading"><div><p class="eyebrow">STAY ON TRACK</p><h2>Today's tasks</h2></div><button class="text-btn" data-go="tasks">View all →</button></div>
+          <article class="panel tasks-panel" data-members><div class="panel-heading"><div><p class="eyebrow">STAY ON TRACK</p><h2>Today's tasks</h2></div><button class="text-btn" data-go="tasks">View all →</button></div>
             <div id="overviewTasks" class="task-list"></div>
             <button class="add-inline" data-go="tasks">＋ Add a task</button>
           </article>
         </div>
-        <article class="panel rooms-strip"><div class="room-art">✦</div><div><p class="eyebrow">BETTER TOGETHER</p><h2>Focus alongside others.</h2><p class="muted">Drop into a study room and make progress together.</p></div><button class="secondary-btn" data-go="rooms">Explore rooms <span>→</span></button></article>
+        <article class="panel rooms-strip" data-members><div class="room-art">✦</div><div><p class="eyebrow">BETTER TOGETHER</p><h2>Focus alongside others.</h2><p class="muted">Drop into a study room and make progress together.</p></div><button class="secondary-btn" data-go="rooms">Explore rooms <span>→</span></button></article>
       </section>
 
       <!-- Not linked anywhere: the study room timer uses these controls, so keep this section. -->
@@ -102,6 +97,7 @@ background-repeat:no-repeat!important;background-position:right 16px center!impo
           <article class="panel timer-main">
             <div class="mode-tabs"><span class="mode active">Stopwatch</span></div>
             <div class="timer-big"><div class="ring large" id="timerRing"><div><strong id="timerDisplay">00:00</strong><small id="timerCaption">READY</small></div></div></div>
+            <div class="tk-now" id="tkNow" hidden></div>
             <div class="timer-controls"><button class="primary-btn" id="startPause">Start</button><button class="secondary-btn" id="finishTimer">✓ Finish &amp; save</button><button class="secondary-btn" id="resetTimer">↻ Reset</button></div>
             <p class="timer-hint" id="timerHint">Count up your focus time, then tap Finish &amp; save.</p>
           </article>
@@ -114,15 +110,14 @@ background-repeat:no-repeat!important;background-position:right 16px center!impo
         <div class="room-grid" id="roomGrid"></div>
       </section>
 
-      <section class="view" id="tasks">
-        <div class="section-heading"><div><p class="eyebrow">YOUR PERSONAL CHECKLIST</p><h1>My <span>tasks.</span></h1><p class="muted">Turn the plan into progress.</p></div></div>
-        <form class="add-task-form" id="taskForm"><input id="newTask" placeholder="What do you need to get done?" maxlength="90" required /><select id="taskSubject"><option>General</option><option>Mathematics</option><option>Science</option><option>English</option><option>Computer science</option></select><button class="primary-btn">Add task ＋</button></form>
-        <article class="panel"><div class="panel-heading"><h2>Task list</h2><span class="muted" id="taskSummary">0 tasks</span></div><div id="allTasks" class="task-list large-list"></div></article>
-      </section>
-
       <section class="view" id="stats">
         <div class="section-heading"><div><p class="eyebrow">YOUR CONSISTENCY, VISUALIZED</p><h1>Little wins, <span>big growth.</span></h1><p class="muted">Your progress is saved on this device.</p></div></div>
         <div id="dash"></div>
+        <div class="stats-tasks" id="tasks">
+          <div class="section-heading"><div><p class="eyebrow">YOUR PERSONAL CHECKLIST</p><h2 class="tk-title">My tasks</h2><p class="muted">Turn the plan into progress.</p></div></div>
+        <form class="add-task-form" id="taskForm"><input id="newTask" placeholder="What do you need to get done?" maxlength="90" required /><select id="taskSubject"><option>General</option><option>Mathematics</option><option>Science</option><option>English</option><option>Computer science</option></select><select id="taskPriority" aria-label="Priority"><option value="med">Medium priority</option><option value="high">High priority</option><option value="low">Low priority</option></select><input type="date" id="taskDue" aria-label="Due date" title="Due date (optional)" /><button class="primary-btn">Add task ＋</button></form>
+        <article class="panel"><div class="panel-heading"><h2>Task list</h2><div class="tk-headr"><div class="tk-view" role="group" aria-label="Task view"><button type="button" data-tkview="board" class="on">Board</button><button type="button" data-tkview="list">List</button></div><span class="muted" id="taskSummary">0 tasks</span></div></div><div id="allTasks" class="task-list large-list"></div></article>
+        </div>
       </section>
       <section class="view" id="friends">
         <div class="section-heading"><div><h1>Your <span>friends.</span></h1><p class="muted">Find people by their display name and study alongside them.</p></div></div>
@@ -153,7 +148,7 @@ background-repeat:no-repeat!important;background-position:right 16px center!impo
         <article class="panel opt-list">
           <div class="opt"><div><b>Daily focus goal</b><small>Minutes you want to study each day. Shown on the overview.</small></div><input type="number" id="optGoal" min="10" max="600" step="5" /></div>
           <div class="opt"><div><b>Default subject</b><small>Pre-selected when you start a focus session.</small></div><select id="optSubject"><option>General study</option><option>Mathematics</option><option>Science</option><option>English</option><option>Computer science</option></select></div>
-          <div class="opt"><div><b>Diamond sword cursor</b><small>Swap the mouse pointer for a pixel sword (desktop only).</small></div><label class="switch"><input type="checkbox" id="optSword" /><i></i></label></div>
+          <div class="opt"><div><b>Netherite sword cursor</b><small>Swap the mouse pointer for a enchanted purple netherite sword (desktop only).</small></div><label class="switch"><input type="checkbox" id="optSword" /><i></i></label></div>
           <div class="opt"><div><b>Warn before closing</b><small>Ask before leaving the page while the stopwatch has time on it.</small></div><label class="switch"><input type="checkbox" id="optWarn" /><i></i></label></div>
           <div class="opt"><div><b>Reset local data</b><small>Clears tasks and sessions saved on this device only.</small></div><button class="secondary-btn" id="optReset" type="button">Reset</button></div>
         </article>
@@ -173,27 +168,39 @@ background-repeat:no-repeat!important;background-position:right 16px center!impo
   </div>
   <nav class="tabbar" id="tabbar" aria-label="Main">
     <button class="tab active" data-view="overview" type="button"><span>◫</span>Home</button>
-    <button class="tab" data-view="rooms" type="button"><span>◎</span>Rooms</button>
-    <button class="tab" data-view="tasks" type="button"><span>☷</span>Tasks</button>
+    <button class="tab" data-members data-view="rooms" type="button"><span>◎</span>Rooms</button>
+    <button class="tab" data-members data-view="stats" type="button"><span>▥</span>Stats</button>
     <button class="tab" id="tabMore" type="button"><span>☰</span>More</button>
   </nav>
-  <div class="auth-overlay" id="authOverlay">
-    <form class="auth-card" id="authForm">
-      <a class="brand auth-brand" href="#"><img class="brand-logo" src="nightowl-logo.png" alt="NightOwl" /></a>
-      <p class="eyebrow">YOUR PERSONAL STUDY SPACE</p>
-      <h1 id="authTitle">Welcome <span>back.</span></h1>
-      <p class="muted" id="authSubtitle">Sign in to sync your progress and join study rooms.</p>
-      <label class="field-label" for="authName" id="nameLabel" hidden>DISPLAY NAME</label>
-      <input id="authName" class="auth-input" placeholder="Your name" autocomplete="name" hidden />
-      <label class="field-label" for="authEmail">EMAIL</label>
-      <input id="authEmail" class="auth-input" type="email" placeholder="you@example.com" autocomplete="email" required />
-      <label class="field-label" for="authPassword">PASSWORD</label>
-      <input id="authPassword" class="auth-input" type="password" placeholder="At least 6 characters" minlength="6" autocomplete="current-password" required />
-      <button class="primary-btn full auth-submit" id="authSubmit">Sign in</button>
-      <p class="auth-switch"><span id="authSwitchText">New to NightOwl?</span> <button type="button" id="authSwitch">Create account</button></p>
-      <p class="auth-error" id="authError" role="alert"></p>
-      <small class="auth-footnote">Your account is secured by Supabase authentication.</small>
-    </form>
+  <div class="lg" id="authOverlay" data-mode="signin" hidden>
+    <header class="lg-top">
+      <img class="lg-mark" src="nightowl-icon.png" alt="NightOwl" width="72" height="72" />
+      <div class="lg-hero">
+        <img class="lg-word" src="nightowl-logo.png" alt="" width="240" />
+        <h1>Study rooms you actually <span>show up to.</span></h1>
+        <p>Focus alongside real people, track your streak, and keep every task in one place.</p>
+        <ul><li>Live rooms with real people</li><li>Focus stopwatch and ambient sounds</li><li>Streaks, tasks and stats</li></ul>
+      </div>
+    </header>
+    <section class="lg-card" aria-label="Account">
+      <form class="lg-form" id="authForm" novalidate>
+        <div class="lg-tabs" role="tablist" aria-label="Login or sign up">
+          <i class="lg-thumb" aria-hidden="true"></i>
+          <button type="button" role="tab" id="authTabIn" data-mode="signin" aria-selected="true">Login</button>
+          <button type="button" role="tab" id="authTabUp" data-mode="signup" aria-selected="false" tabindex="-1">Sign up</button>
+        </div>
+        <div class="lg-x"><div><div class="lg-f"><input id="authName" type="text" maxlength="30" placeholder=" " autocomplete="nickname" /><label for="authName">Username</label></div></div></div>
+        <div class="lg-x"><div><div class="lg-f"><input id="authPhone" type="tel" maxlength="20" placeholder=" " autocomplete="tel" /><label for="authPhone">Phone number</label></div></div></div>
+        <div class="lg-f"><input id="authEmail" type="email" placeholder=" " autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" /><label for="authEmail">Email</label></div>
+        <div class="lg-f"><input id="authPassword" type="password" placeholder=" " autocomplete="current-password" /><label for="authPassword">Password</label></div>
+        <div class="lg-x"><div><div class="lg-f"><input id="authConfirm" type="password" placeholder=" " autocomplete="new-password" /><label for="authConfirm">Confirm password</label></div></div></div>
+        <button class="lg-submit" id="authSubmit" type="submit">Login</button>
+        <p class="lg-error" id="authError" role="alert"></p>
+        <div class="lg-or"><span>or continue with</span></div>
+        <div class="lg-social"><button type="button" class="lg-oauth" data-provider="google" aria-label="Continue with Google" title="Continue with Google"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.52 12.27c0-.85-.08-1.67-.22-2.45H12v4.64h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.58-5.17 3.58-8.81z"/><path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.94-2.91l-3.88-3c-1.08.72-2.45 1.15-4.06 1.15-3.13 0-5.78-2.11-6.73-4.96H1.27v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.27 14.28a7.2 7.2 0 0 1 0-4.56v-3.1H1.27a12 12 0 0 0 0 10.76l4-3.1z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.43-3.43C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.62l4 3.1C6.22 6.86 8.87 4.75 12 4.75z"/></svg></button><button type="button" class="lg-oauth" data-provider="facebook" aria-label="Continue with Facebook" title="Continue with Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#1877F2" d="M24 12a12 12 0 1 0-13.88 11.85v-8.38H7.08V12h3.04V9.36c0-3 1.79-4.67 4.53-4.67 1.31 0 2.69.23 2.69.23v2.95h-1.51c-1.49 0-1.96.93-1.96 1.88V12h3.33l-.53 3.47h-2.8v8.38A12 12 0 0 0 24 12z"/><path fill="#fff" d="M16.67 15.47 17.2 12h-3.33V9.75c0-.95.46-1.88 1.96-1.88h1.51V4.92s-1.38-.23-2.69-.23c-2.74 0-4.53 1.66-4.53 4.67V12H7.08v3.47h3.04v8.38a12.1 12.1 0 0 0 3.75 0v-8.38h2.8z"/></svg></button><button type="button" class="lg-oauth" data-provider="discord" aria-label="Continue with Discord" title="Continue with Discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#5865F2" d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .079.009c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.06.06 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg></button></div>
+      </form>
+      <label class="lg-remember"><span>Remember me</span><input type="checkbox" id="authRemember" role="switch" checked /><i class="lg-sw" aria-hidden="true"></i></label>
+    </section>
   </div>
   <div class="st-overlay cr-overlay" id="crOverlay" hidden>
     <form class="st-box" id="crForm" role="dialog" aria-modal="true" aria-labelledby="crTitle" novalidate>
@@ -204,7 +211,7 @@ background-repeat:no-repeat!important;background-position:right 16px center!impo
           <label class="cr-row"><span>Room name</span><input id="crName" class="auth-input" maxlength="60" placeholder="Late Night Library" autocomplete="off"></label>
           <label class="cr-row"><span>Description</span><textarea id="crDesc" class="auth-input" maxlength="160" rows="3" placeholder="What are you studying?"></textarea></label>
           <label class="cr-row"><span>Room type</span><select id="crType" class="auth-input"><option>Quiet study</option><option>Pomodoro</option><option>Subject group</option></select></label>
-          <label class="cr-row"><span>Private room</span><input type="checkbox" id="crPrivate"></label>
+          <label class="cr-row cr-switch"><span>Private room<small>Hidden from everyone except you and the admin. Co-admins can see it but can’t join.</small></span><input type="checkbox" id="crPrivate" role="switch"><i class="cr-sw" aria-hidden="true"></i></label>
         </section>
         <section data-crpane="bg" hidden>
           <div class="px-tabs" id="pxTabs"><button type="button" class="on" data-kind="images">Images</button><button type="button" data-kind="videos">Videos</button></div>
@@ -223,14 +230,14 @@ background-repeat:no-repeat!important;background-position:right 16px center!impo
       <div class="rs-bg"><div class="rs-stars" id="rsStars"></div><div class="rs-orb"></div><i class="rs-cloud c1"></i><i class="rs-cloud c2"></i><i class="rs-cloud c3"></i>
         <svg class="rs-hills" viewBox="0 0 1440 360" preserveAspectRatio="none" aria-hidden="true"><path class="h3" d="M0 160C200 100 380 190 600 140S1000 60 1200 130S1380 150 1440 120V360H0Z"/><path class="h2" d="M0 230C220 170 420 250 700 205S1100 160 1440 215V360H0Z"/><path class="h1" d="M0 300C300 250 600 320 900 280S1300 260 1440 290V360H0Z"/></svg>
         <div class="rs-flies" id="rsFlies"></div></div>
-      <div class="rs-top"><button class="glass rs-btn" id="closeRoom" type="button" aria-label="Leave room">‹</button><div class="glass rs-name"><b id="activeRoomName">Study room</b><button id="rsEdit" type="button" title="Room settings" aria-label="Room settings" hidden>⚙</button><button id="rsInvite" type="button" title="Copy invite link" aria-label="Copy invite link">👤＋</button></div></div>
+      <div class="rs-top"><button class="glass rs-btn" id="closeRoom" type="button" aria-label="Leave room">‹</button><div class="glass rs-name"><b id="activeRoomName">Study room</b><span class="rs-lock" id="rsLock" title="Private room" hidden><svg class="emo" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7a4 4 0 0 1 8 0v4"/></svg>Private</span><button id="rsEdit" type="button" title="Room settings" aria-label="Room settings" hidden>⚙</button><button id="rsInvite" type="button" title="Copy invite link" aria-label="Copy invite link">👤＋</button></div></div>
       <aside class="glass rs-chat"><div class="rs-head">💬 Chat</div><div class="room-chat" id="roomChat"></div>
         <form class="rs-form" id="roomMessageForm"><input id="roomMessage" maxlength="1000" placeholder="Message the room" autocomplete="off" required /><button type="submit" aria-label="Send">➤</button></form></aside>
       <aside class="glass rs-people"><div class="rs-head">👥 Participants</div><div class="rs-count"><b id="roomPresence">Connecting…</b><span id="focusingCount"></span></div><div class="rs-list" id="roomPeople"></div></aside>
       <aside class="glass rs-tasks"><div class="rs-head">☷ My tasks <small id="rtCount"></small></div><form class="rs-form" id="roomTaskForm"><input id="roomTaskInput" maxlength="90" placeholder="Add a task…" autocomplete="off" required /><button type="submit" aria-label="Add task">＋</button></form><div class="rt-list" id="roomTasks"></div></aside>
       <section class="glass rs-timer"><select class="rs-tag" id="rsTag" aria-label="Add tag"><option value="">🏷 Add tag</option><option>General study</option><option>Mathematics</option><option>Science</option><option>English</option><option>Computer science</option></select>
-        <div class="rs-time" id="sharedTimerDisplay">0:00</div>
-        <div class="rs-ctl"><button id="sharedTimerStart" type="button" aria-label="Start or pause">▶</button><button id="rsFinish" type="button" title="Finish &amp; save" aria-label="Finish and save">✓</button><button id="rsReset" type="button" title="Reset" aria-label="Reset">↺</button></div></section>
+        <div class="rs-time" id="sharedTimerDisplay">0:00</div><div class="tk-now" id="rsNow" hidden></div>
+        <div class="rs-ctl"><button id="sharedTimerStart" type="button" aria-label="Start or pause"><svg class="emo" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.600 5.600v12.800L18.400 12z" fill="currentColor" stroke="currentColor" stroke-width="2.600" stroke-linejoin="round"/></svg></button><button id="rsFinish" type="button" title="Finish &amp; save" aria-label="Finish and save">✓</button><button id="rsReset" type="button" title="Reset" aria-label="Reset">↺</button></div></section>
       <div class="glass rs-sounds" id="rsSounds"><p class="eyebrow">AMBIENT SOUNDS</p><div class="sound-chips"><button type="button" class="chip" data-sound="rain" aria-pressed="false">🌧 Rain</button><button type="button" class="chip" data-sound="brown" aria-pressed="false">🌊 Brown noise</button><button type="button" class="chip" data-sound="lofi" aria-pressed="false">🎹 Lofi pad</button></div><label class="vol-row"><span>🔈</span><input type="range" data-vol min="0" max="100" value="50" aria-label="Volume" /></label></div>
       <nav class="rs-dock" aria-label="Room controls"><div class="glass rs-pill"><button id="rsScene" type="button" title="Change scene" aria-label="Change scene">🏞</button><span class="rs-clock" id="rsClock"></span><button id="rsFull" type="button" title="Fullscreen" aria-label="Fullscreen">⤢</button></div><div class="glass rs-pill"><button id="rsCall" type="button" title="Join voice call" aria-label="Join voice call">📞</button><button id="rsMute" type="button" title="Mute / unmute" aria-label="Mute or unmute" hidden>🎙</button><button id="rsCam" type="button" title="Camera on / off" aria-label="Camera on or off" hidden>📷</button><button id="rsShare" type="button" title="Share screen" aria-label="Share screen" hidden>🖥</button></div><div class="glass rs-pill"><button id="rsMusic" type="button" title="Ambient sounds" aria-label="Ambient sounds">♫</button></div><div class="glass rs-pill"><button id="rsTasksBtn" type="button" title="My tasks" aria-label="My tasks">☷</button><button id="rsPeopleBtn" type="button" title="Participants" aria-label="Participants">👥<em id="rsBadge">0</em></button><button id="rsChatBtn" type="button" title="Chat" aria-label="Chat">💬</button></div></nav>
       <div class="rs-videos" id="rsVideos"></div>
@@ -304,6 +311,6 @@ background-repeat:no-repeat!important;background-position:right 16px center!impo
     </div>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="nightowl.js?v=8"></script>
+  <script src="nightowl.js?v=21"></script>
 </body>
 </html>
