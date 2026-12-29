@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#0b0d14" />
   <meta name="color-scheme" content="dark light" />
   <link rel="icon" type="image/png" sizes="64x64" href="nightowl-64.png?v=3" />
@@ -10,14 +10,16 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="NightOwl: study rooms you actually show up to" />
-  <meta property="og:description" content="Free study rooms with a focus stopwatch, ambient sounds, tasks and stats. Study alongside real people." />
+  <meta property="og:description" content="Free study rooms with a focus stopwatch, a YouTube player, tasks and stats. Study alongside real people." />
   <meta name="twitter:card" content="summary" />
-  <meta name="description" content="NightOwl: free study rooms with a Focus stopwatch, ambient sounds, tasks and stats. Study alongside real people." />
+  <meta name="description" content="NightOwl: free study rooms with a Focus stopwatch, a YouTube player, tasks and stats. Study alongside real people." />
   <title>NightOwl — Focus together</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=24" />
+  <link rel="stylesheet" href="styles.css?v=41" />
+  <link rel="stylesheet" href="owl-night.css?v=1">
+  <link rel="stylesheet" href="ai-study.css?v=21">
     <script>try{var t=localStorage.getItem("nightowl-theme")||"dark";var r=t==="system"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):t;document.documentElement.dataset.theme=r;document.querySelector("meta[name=theme-color]").content=r==="light"?"#f6f5fb":"#0b0d14"}catch(e){}</script>
 </head>
 <body>
@@ -27,7 +29,7 @@
     <header class="l-hero" id="top"><div class="l-glow"></div>
       <p class="eyebrow">FREE · NO DOWNLOAD · BUILT FOR STUDENTS</p>
       <h1>Study rooms you actually <span>show up to.</span></h1>
-      <p class="l-sub">A Focus stopwatch, ambient sounds, tasks and stats in one tab, with real people studying next to you, live.</p>
+      <p class="l-sub">A Focus stopwatch, a YouTube player, tasks and stats in one tab, with real people studying next to you, live.</p>
       <div class="l-cta"><button class="primary-btn big" data-enter type="button">Start focusing for free →</button><a class="secondary-btn big" href="#features">See how it works</a></div>
       <div class="l-preview reveal"><div class="lp-top"><span class="live-dot">LIVE ROOM</span><b>Late Night Library</b><small>example</small></div>
         <div class="lp-body"><div class="ring" style="--p:72%"><div><strong>18:42</strong><small>FOCUSING</small></div></div>
@@ -36,14 +38,14 @@
     <section class="l-section"><div class="l-head reveal"><p class="eyebrow">THE PROBLEM</p><h2>Studying alone is easy to quit.</h2><p class="muted">A timer fixes the clock. It doesn't fix the part where you never start.</p></div>
       <div class="l-grid three"><article class="l-card reveal"><span class="l-ico">01</span><h3>Starting is the hard part</h3><p>You open the timer, stare at it, then open another tab instead.</p></article><article class="l-card reveal"><span class="l-ico">02</span><h3>Nobody notices when you drift</h3><p>Alone, five minutes of scrolling quietly becomes an hour.</p></article><article class="l-card reveal"><span class="l-ico">03</span><h3>Solo tools count, they don't care</h3><p>Numbers on a screen don't make you feel part of anything.</p></article></div></section>
     <section class="l-section" id="features"><div class="l-head reveal"><p class="eyebrow">THE SOLUTION</p><h2>Everything you need, in one tab.</h2><p class="muted">When others are in the room, you start. When they can see you, you stay.</p></div>
-      <div class="l-grid three"><article class="l-card reveal"><span class="l-ico">◎</span><h3>Live study rooms</h3><p>Join or create rooms, chat in real time and see who is studying what right now.</p></article><article class="l-card reveal"><span class="l-ico">◷</span><h3>Focus stopwatch</h3><p>Count your focus time up, then save the session with one tap.</p></article><article class="l-card reveal"><span class="l-ico">♫</span><h3>Ambient sounds</h3><p>Rain, brown noise and a soft lofi pad, generated in your browser with nothing to download.</p></article><article class="l-card reveal"><span class="l-ico">☷</span><h3>Tasks by subject</h3><p>Write down what matters next and check it off as you go.</p></article><article class="l-card reveal"><span class="l-ico">▥</span><h3>Stats and streaks</h3><p>See your focus minutes this week and keep your daily streak alive.</p></article><article class="l-card reveal"><span class="l-ico">✦</span><h3>Free to use</h3><p>Create an account with just an email. No downloads, no extensions.</p></article></div></section>
+      <div class="l-grid three"><article class="l-card reveal"><span class="l-ico">◎</span><h3>Live study rooms</h3><p>Join or create rooms, chat in real time and see who is studying what right now.</p></article><article class="l-card reveal"><span class="l-ico">◷</span><h3>Focus stopwatch</h3><p>Count your focus time up, then save the session with one tap.</p></article><article class="l-card reveal"><span class="l-ico">♫</span><h3>YouTube player</h3><p>Paste a link and play music, lofi or a lesson while you study.</p></article><article class="l-card reveal"><span class="l-ico">☷</span><h3>Tasks by subject</h3><p>Write down what matters next and check it off as you go.</p></article><article class="l-card reveal"><span class="l-ico">▥</span><h3>Stats and streaks</h3><p>See your focus minutes this week and keep your daily streak alive.</p></article><article class="l-card reveal"><span class="l-ico">✦</span><h3>Free to use</h3><p>Create an account with just an email. No downloads, no extensions.</p></article></div></section>
     <section class="l-section" id="compare"><div class="l-head reveal"><p class="eyebrow">HOW WE COMPARE</p><h2>Why NightOwl beats a solo timer.</h2></div>
       <div class="l-table-wrap reveal"><table class="l-table"><thead><tr><th>Feature</th><th>NightOwl</th><th>Typical solo timer</th></tr></thead><tbody>
-        <tr><td>Live rooms with real people</td><td class="yes">✓</td><td class="no">✗</td></tr><tr><td>Focus stopwatch</td><td class="yes">✓</td><td class="yes">✓</td></tr><tr><td>Ambient sounds built in</td><td class="yes">✓</td><td class="no">✗</td></tr><tr><td>Tasks by subject</td><td class="yes">✓</td><td class="no">✗</td></tr><tr><td>Streaks and weekly stats</td><td class="yes">✓</td><td class="no">Basic</td></tr><tr><td>No scheduling needed</td><td class="yes">✓</td><td class="yes">✓</td></tr></tbody></table></div></section>
+        <tr><td>Live rooms with real people</td><td class="yes">✓</td><td class="no">✗</td></tr><tr><td>Focus stopwatch</td><td class="yes">✓</td><td class="yes">✓</td></tr><tr><td>YouTube player built in</td><td class="yes">✓</td><td class="no">✗</td></tr><tr><td>Tasks by subject</td><td class="yes">✓</td><td class="no">✗</td></tr><tr><td>Streaks and weekly stats</td><td class="yes">✓</td><td class="no">Basic</td></tr><tr><td>No scheduling needed</td><td class="yes">✓</td><td class="yes">✓</td></tr></tbody></table></div></section>
     <section class="l-section" id="faq"><div class="l-head reveal"><p class="eyebrow">QUESTIONS</p><h2>Any questions?</h2></div>
-      <div class="l-faq reveal"><details><summary>What is NightOwl?</summary><p>A free study space with a Focus stopwatch, ambient sounds, tasks, stats and live rooms where you study alongside other people.</p></details><details><summary>Do I need an account?</summary><p>Yes, a free email account lets you join real rooms and keeps your tasks and sessions synced across your devices.</p></details><details><summary>How do study rooms work?</summary><p>Anyone signed in can create a room or join one. Inside you get live chat, a list of who is here and what they are studying, and a shared timer.</p></details><details><summary>Do the sounds need any downloads?</summary><p>No. They are generated in your browser, so they start instantly and work with no extra files.</p></details><details><summary>Is it really free?</summary><p>Yes, everything you see here is free to use.</p></details></div></section>
+      <div class="l-faq reveal"><details><summary>What is NightOwl?</summary><p>A free study space with a Focus stopwatch, a YouTube player, tasks, stats and live rooms where you study alongside other people.</p></details><details><summary>Do I need an account?</summary><p>Yes, a free email account lets you join real rooms and keeps your tasks and sessions synced across your devices.</p></details><details><summary>How do study rooms work?</summary><p>Anyone signed in can create a room or join one. Inside you get live chat, a list of who is here and what they are studying, and a shared timer.</p></details><details><summary>Do the sounds need any downloads?</summary><p>No. They are generated in your browser, so they start instantly and work with no extra files.</p></details><details><summary>Is it really free?</summary><p>Yes, everything you see here is free to use.</p></details></div></section>
     <section class="l-final reveal"><h2>Your friends are already studying.</h2><p class="muted">Open a room and start your first session.</p><button class="primary-btn big" data-enter type="button">Start focusing for free →</button></section>
-    <footer class="l-footer"><span>© 2026 NightOwl</span><span>Developed by <strong>Mohab</strong></span></footer>
+    <footer class="l-footer"><span>© 2026 NightOwl</span></footer>
   </div>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
@@ -55,7 +57,7 @@
         <button class="nav-item" data-members data-view="friends"><span>♧</span> Friends <i id="frBadge" hidden></i></button>
         <button class="nav-item" data-members data-view="leaderboard"><span>♕</span> Leaderboard</button>
         <button class="nav-item" data-members data-view="stats"><span>▥</span> Statistics</button>
-        <button class="nav-item" data-view="cards"><span>♡</span> Surprise cards</button>
+        <button class="nav-item" data-view="ai"><span>✦</span> NightOwl AI</button>
       </nav>
       <div class="sidebar-bottom">
         <div class="upgrade-card" id="upgradeCard">
@@ -71,7 +73,7 @@
       <header class="topbar">
         <button class="mobile-menu" id="menuBtn" aria-label="Open menu">☰</button>
         <div class="breadcrumb">Workspace <span>/</span> <b id="pageName">Overview</b></div>
-        <div class="top-actions"><button class="sahar-btn" id="saharBtn" type="button" hidden>✦</button><span class="date-pill" id="todayLabel"></span><span class="avatar small" id="topAvatar" role="button" title="My profile">M</span></div>
+        <div class="top-actions"><button type="button" id="aiNew" aria-label="New chat" title="New chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/><path d="M17.5 3.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/></svg>New chat</button><button class="sahar-btn" id="saharBtn" type="button" hidden>✦</button><span class="date-pill" id="todayLabel"></span><span class="avatar small" id="topAvatar" role="button" title="My profile">M</span></div>
       </header>
 
       <section class="view active" id="overview">
@@ -99,9 +101,10 @@
             <div class="timer-big"><div class="ring large" id="timerRing"><div><strong id="timerDisplay">00:00</strong><small id="timerCaption">READY</small></div></div></div>
             <div class="tk-now" id="tkNow" hidden></div>
             <div class="timer-controls"><button class="primary-btn" id="startPause">Start</button><button class="secondary-btn" id="finishTimer">✓ Finish &amp; save</button><button class="secondary-btn" id="resetTimer">↻ Reset</button></div>
+            <div class="zen-row"><button type="button" class="secondary-btn" id="zenBtn">Focus mode</button><label>Check on me <select id="askEvery"><option value="15">every 15 min</option><option value="25">every 25 min</option><option value="45">every 45 min</option><option value="0">never</option></select></label></div>
             <p class="timer-hint" id="timerHint">Count up your focus time, then tap Finish &amp; save.</p>
           </article>
-          <aside class="panel session-side"><p class="eyebrow">SESSION DETAILS</p><h2>What are you working on?</h2><label class="field-label" for="subjectSelect">SUBJECT</label><select id="subjectSelect"><option>General study</option><option>Mathematics</option><option>Science</option><option>English</option><option>Computer science</option></select><label class="field-label" for="sessionNote">SESSION NOTE</label><input id="sessionNote" placeholder="e.g. Revise chapter 3" /><p class="eyebrow sound-eyebrow">AMBIENT SOUNDS</p><div class="sound-chips"><button type="button" class="chip" data-sound="rain" aria-pressed="false">🌧 Rain</button><button type="button" class="chip" data-sound="brown" aria-pressed="false">🌊 Brown noise</button><button type="button" class="chip" data-sound="lofi" aria-pressed="false">🎹 Lofi pad</button></div><label class="vol-row"><span>🔈</span><input type="range" id="soundVol" data-vol min="0" max="100" value="50" aria-label="Volume" /></label><div class="session-tip"><span>✦</span><div><b>Focus tip</b><p>Put your phone away and close tabs you don't need.</p></div></div></aside>
+          <aside class="panel session-side"><p class="eyebrow">SESSION DETAILS</p><h2>What are you working on?</h2><label class="field-label" for="subjectSelect">SUBJECT</label><select id="subjectSelect"><option>General study</option><option>Mathematics</option><option>Science</option><option>English</option><option>Computer science</option></select><label class="field-label" for="sessionNote">SESSION NOTE</label><input id="sessionNote" placeholder="e.g. Revise chapter 3" /><p class="eyebrow sound-eyebrow">YOUTUBE / SPOTIFY</p><div class="yt-form"><input type="url" placeholder="YouTube or Spotify link" aria-label="YouTube or Spotify link" /><button type="button">Play</button></div><div class="session-tip"><span>✦</span><div><b>Focus tip</b><p>Put your phone away and close tabs you don't need.</p></div></div></aside>
         </div>
       </section>
 
@@ -127,21 +130,29 @@
         <div class="section-heading"><div><h1>Focus <span>leaderboard.</span></h1><p class="muted">Ranked by saved focus time. Days reset at midnight UTC.</p></div></div>
         <div class="fr-wrap"><div class="chips-row"><button type="button" class="chip on" data-scope="friends">Friends</button><button type="button" class="chip" data-scope="all">Everyone</button></div><div class="chips-row"><button type="button" class="chip" data-period="today">Today</button><button type="button" class="chip on" data-period="week">Last 7 days</button><button type="button" class="chip" data-period="all">All time</button></div><article class="panel" id="lbList"></article></div>
       </section>
-      <section class="view" id="cards">
-        <div class="section-heading"><div><p class="eyebrow">MAKE SOMEONE SMILE</p><h1>Surprise <span>cards.</span></h1><p class="muted">Build a cute question card, preview it, then send the link.</p></div></div>
-        <article class="panel card-form">
-          <p class="eyebrow">QUICK IDEAS</p>
-          <div class="chips-row" id="cardIdeas"><button type="button" class="chip" data-q="Will you marry me? 🥺❤️">💍 Marry me</button><button type="button" class="chip" data-q="Will you be my valentine? 💌">💌 Valentine</button><button type="button" class="chip" data-q="Do you love me? 🥹">🥹 Do you love me</button><button type="button" class="chip" data-q="Will you be my study buddy? 📚">📚 Study buddy</button></div>
-          <label class="field-label" for="cardQ">QUESTION</label><input id="cardQ" maxlength="120" />
-          <div class="card-grid"><div><label class="field-label" for="cardYes">YES BUTTON</label><input id="cardYes" maxlength="20" /></div><div><label class="field-label" for="cardNo">NO BUTTON</label><input id="cardNo" maxlength="20" /></div></div>
-          <label class="field-label" for="cardHints">FUNNY MESSAGES AFTER EACH “NO” (ONE PER LINE)</label><textarea id="cardHints" rows="4" maxlength="500"></textarea>
-          <label class="field-label" for="cardFinal">MESSAGE AFTER “YES”</label><input id="cardFinal" maxlength="80" />
-          <div class="card-grid three"><div><label class="field-label" for="cardMascot">MASCOT</label><select id="cardMascot"><option value="cat">Kawaii cat</option><option value="bear">🐻 Bear</option><option value="bunny">🐰 Bunny</option><option value="panda">🐼 Panda</option><option value="owl">🦉 Owl</option><option value="heart">❤️ Heart</option></select></div><div><label class="field-label" for="cardTheme">STYLE</label><select id="cardTheme"><option value="cream">Cream</option><option value="night">Night pink</option></select></div><div><label class="field-label" for="cardMode">WHEN THEY PRESS NO</label><select id="cardMode"><option value="grow">Yes grows bigger</option><option value="run">No runs away</option></select></div></div>
-          <div class="card-actions"><button class="primary-btn" id="cardPreview" type="button">▶ Preview card</button><button class="secondary-btn" id="cardCopy" type="button">Copy share link</button></div>
-          <input id="cardLink" class="card-link" readonly hidden aria-label="Share link" />
-          <p class="muted card-note">The link holds your card inside it, so anyone who opens it sees the card straight away, with no account needed.</p>
-        </article>
+      <section class="view" id="ai">
+        <div class="nx-box">
+          <div class="ai-log" id="aiLog" aria-live="polite"></div>
+          <form class="nx-bar" id="aiForm">
+            <div class="nx-menu" id="aiMenu" hidden>
+              <button type="button" data-start="Explain simply: "><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.600 10.800c.700.600 1.100 1.300 1.100 2.200h5c0-.900.400-1.600 1.100-2.200A6 6 0 0 0 12 3z"/></svg>Explain</button>
+              <button type="button" data-start="Summarize these notes: "><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 10h16M4 14h10M4 18h7"/></svg>Summarize</button>
+              <button type="button" data-start="Quiz me on: "><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.700.300-1 .900-1 1.700M12 17h.010"/></svg>Quiz me</button>
+              <button type="button" data-start="Make me a study plan for: "><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Study plan</button>
+              <button type="button" data-start="Solve step by step: "><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8 7h8M8.500 12h.010M12 12h.010M15.500 12h.010M8.500 16h.010M12 16h.010M15.500 16h.010"/></svg>Solve</button>
+              <button type="button" id="aiAttach"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M12 11v6M9 14h6"/></svg>Add a file</button>
+            </div>
+            <input type="file" id="aiFile" accept=".txt,.md,.csv,text/plain,.pdf,image/*" hidden>
+            <button type="button" class="nx-icon" id="aiPlus" aria-label="Study tools" aria-expanded="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+            <textarea id="aiInput" rows="1" maxlength="3000" dir="auto" placeholder="Ask NightOwl" aria-label="Message NightOwl"></textarea>
+            <button type="button" class="nx-think" id="aiThink" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.800A9 9 0 1 1 11.200 3a7 7 0 0 0 9.800 9.800z"/></svg><span>Think</span></button>
+            <button type="button" class="nx-icon" id="aiMic" aria-label="Dictate"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+            <button class="nx-send" id="aiSend" aria-label="Send"></button>
+          </form>
+          <p class="nx-note">NightOwl can make mistakes. Your messages are sent to NVIDIA to get an answer.</p>
+        </div>
       </section>
+
 
       <section class="view" id="settings">
         <div class="section-heading"><div><p class="eyebrow">MAKE IT YOURS</p><h1>Your <span>options.</span></h1><p class="muted">Saved on this device.</p></div></div>
@@ -163,7 +174,6 @@
           </form>
         </article>
       </section>
-      <footer><small class="developer-credit">Developed by <strong>Mohab</strong><span>✦</span></small></footer>
     </main>
   </div>
   <nav class="tabbar" id="tabbar" aria-label="Main">
@@ -179,7 +189,7 @@
         <img class="lg-word" src="nightowl-logo.png" alt="" width="240" />
         <h1>Study rooms you actually <span>show up to.</span></h1>
         <p>Focus alongside real people, track your streak, and keep every task in one place.</p>
-        <ul><li>Live rooms with real people</li><li>Focus stopwatch and ambient sounds</li><li>Streaks, tasks and stats</li></ul>
+        <ul><li>Live rooms with real people</li><li>Focus stopwatch and YouTube player</li><li>Streaks, tasks and stats</li></ul>
       </div>
     </header>
     <section class="lg-card" aria-label="Account">
@@ -238,8 +248,8 @@
       <section class="glass rs-timer"><select class="rs-tag" id="rsTag" aria-label="Add tag"><option value="">🏷 Add tag</option><option>General study</option><option>Mathematics</option><option>Science</option><option>English</option><option>Computer science</option></select>
         <div class="rs-time" id="sharedTimerDisplay">0:00</div><div class="tk-now" id="rsNow" hidden></div>
         <div class="rs-ctl"><button id="sharedTimerStart" type="button" aria-label="Start or pause"><svg class="emo" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.600 5.600v12.800L18.400 12z" fill="currentColor" stroke="currentColor" stroke-width="2.600" stroke-linejoin="round"/></svg></button><button id="rsFinish" type="button" title="Finish &amp; save" aria-label="Finish and save">✓</button><button id="rsReset" type="button" title="Reset" aria-label="Reset">↺</button></div></section>
-      <div class="glass rs-sounds" id="rsSounds"><p class="eyebrow">AMBIENT SOUNDS</p><div class="sound-chips"><button type="button" class="chip" data-sound="rain" aria-pressed="false">🌧 Rain</button><button type="button" class="chip" data-sound="brown" aria-pressed="false">🌊 Brown noise</button><button type="button" class="chip" data-sound="lofi" aria-pressed="false">🎹 Lofi pad</button></div><label class="vol-row"><span>🔈</span><input type="range" data-vol min="0" max="100" value="50" aria-label="Volume" /></label></div>
-      <nav class="rs-dock" aria-label="Room controls"><div class="glass rs-pill"><button id="rsScene" type="button" title="Change scene" aria-label="Change scene">🏞</button><span class="rs-clock" id="rsClock"></span><button id="rsFull" type="button" title="Fullscreen" aria-label="Fullscreen">⤢</button></div><div class="glass rs-pill"><button id="rsCall" type="button" title="Join voice call" aria-label="Join voice call">📞</button><button id="rsMute" type="button" title="Mute / unmute" aria-label="Mute or unmute" hidden>🎙</button><button id="rsCam" type="button" title="Camera on / off" aria-label="Camera on or off" hidden>📷</button><button id="rsShare" type="button" title="Share screen" aria-label="Share screen" hidden>🖥</button></div><div class="glass rs-pill"><button id="rsMusic" type="button" title="Ambient sounds" aria-label="Ambient sounds">♫</button></div><div class="glass rs-pill"><button id="rsTasksBtn" type="button" title="My tasks" aria-label="My tasks">☷</button><button id="rsPeopleBtn" type="button" title="Participants" aria-label="Participants">👥<em id="rsBadge">0</em></button><button id="rsChatBtn" type="button" title="Chat" aria-label="Chat">💬</button></div></nav>
+      <div class="glass rs-sounds" id="rsSounds"><p class="eyebrow">YOUTUBE / SPOTIFY</p><div class="yt-form"><input type="url" placeholder="YouTube or Spotify link" aria-label="YouTube or Spotify link" /><button type="button">Play</button></div></div>
+      <nav class="rs-dock" aria-label="Room controls"><div class="glass rs-pill"><button id="rsScene" type="button" title="Change scene" aria-label="Change scene">🏞</button><span class="rs-clock" id="rsClock"></span><button id="rsFull" type="button" title="Fullscreen" aria-label="Fullscreen">⤢</button></div><div class="glass rs-pill"><button id="rsCall" type="button" title="Join voice call" aria-label="Join voice call">📞</button><button id="rsMute" type="button" title="Mute / unmute" aria-label="Mute or unmute" hidden>🎙</button><button id="rsCam" type="button" title="Camera on / off" aria-label="Camera on or off" hidden>📷</button><button id="rsShare" type="button" title="Share screen" aria-label="Share screen" hidden>🖥</button></div><div class="glass rs-pill"><button id="rsMusic" type="button" title="YouTube / Spotify" aria-label="YouTube / Spotify">♫</button></div><div class="glass rs-pill"><button id="rsTasksBtn" type="button" title="My tasks" aria-label="My tasks">☷</button><button id="rsPeopleBtn" type="button" title="Participants" aria-label="Participants">👥<em id="rsBadge">0</em></button><button id="rsChatBtn" type="button" title="Chat" aria-label="Chat">💬</button></div></nav>
       <div class="rs-videos" id="rsVideos"></div>
       <div id="callAudio" hidden></div>
     </section>
@@ -279,15 +289,6 @@
   <div class="get-out" id="getOut" hidden aria-live="assertive">
     <div class="get-out-text" data-text="get outttttttttt !!">get outttttttttt !!</div>
   </div>
-  <div class="cc-overlay" id="ccOverlay" hidden data-theme="cream">
-    <div class="cc-card" id="ccCard">
-      <button class="cc-x" id="ccClose" type="button" aria-label="Close">✕</button>
-      <div class="cc-mascot"><svg class="cc-svg" id="ccSvg" viewBox="0 0 120 120" aria-hidden="true"><path d="M24 46 22 12 52 31Z" fill="#fff" stroke="#3b2f35" stroke-width="3" stroke-linejoin="round"/><path d="M96 46 98 12 68 31Z" fill="#fff" stroke="#3b2f35" stroke-width="3" stroke-linejoin="round"/><path d="M28 36 27 21 41 30Z" fill="#ffc4cf"/><path d="M92 36 93 21 79 30Z" fill="#ffc4cf"/><ellipse cx="60" cy="66" rx="42" ry="34" fill="#fff" stroke="#3b2f35" stroke-width="3"/><g class="eyes-open"><circle cx="44" cy="64" r="4.2" fill="#3b2f35"/><circle cx="76" cy="64" r="4.2" fill="#3b2f35"/></g><g class="eyes-happy" fill="none" stroke="#3b2f35" stroke-width="3" stroke-linecap="round"><path d="M38 66q6-9 12 0"/><path d="M70 66q6-9 12 0"/></g><ellipse cx="33" cy="75" rx="7" ry="4" fill="#ffb3c1"/><ellipse cx="87" cy="75" rx="7" ry="4" fill="#ffb3c1"/><path d="M57 71h6l-3 4Z" fill="#ff8fa3"/><path d="M53 79q3.5 4 7 0q3.5 4 7 0" fill="none" stroke="#3b2f35" stroke-width="2.4" stroke-linecap="round"/><path d="M60 108c-15-10-17-21-8-23 4-1 7 2 8 4 1-2 4-5 8-4 9 2 7 13-8 23Z" fill="#e0526b" stroke="#3b2f35" stroke-width="2.5" stroke-linejoin="round"/></svg><div class="cc-emoji" id="ccEmoji" hidden></div></div>
-      <div class="cc-ask"><h2 class="cc-q" id="ccQ"></h2><p class="cc-hint" id="ccHint"></p>
-        <div class="cc-btns"><button class="cc-yes" id="ccYes" type="button"></button><button class="cc-no" id="ccNo" type="button"></button></div></div>
-      <h2 class="cc-final" id="ccFinal"></h2>
-    </div>
-  </div>
   <div class="pf-overlay" id="pfOverlay" hidden>
     <div class="pf-card" role="dialog" aria-modal="true" aria-labelledby="pfName">
       <div class="pf-head">
@@ -311,7 +312,8 @@
     </div>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="nightowl.js?v=26"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="nightowl.js?v=all34"></script>
 <!-- NightOwl: sign-up screen must not move on phones -->
 <style>
 html:has(#authOverlay:not([hidden])),html:has(#authOverlay:not([hidden])) body{overflow:hidden;overscroll-behavior:none}
