@@ -1,0 +1,167 @@
+.ls-toggle{align-self:center;margin:6px;padding:6px 14px;border:1px solid #8b6cf0;border-radius:99px;background:none;color:inherit;cursor:pointer}
+.ls-toggle option{color:#000;background:#fff}
+/* the + menu: icon + label rows, with the voice list inside */
+#ai .nx-menu{max-height:min(440px,calc(100dvh - 275px));overflow-y:auto}
+#ai .nx-menu button{display:flex;flex:none;align-items:center;gap:12px}
+.nx-menu svg{flex:none;width:20px;height:20px}
+.nx-voices{flex:none;max-height:170px;max-width:280px;overflow-y:auto;margin-inline-start:20px;font-size:13px;color:var(--muted)}
+#ai .nx-voices button{width:100%;font-size:13px}
+#ai .nx-voices button[aria-pressed=true]{background:rgba(139,108,240,.3)}
+/* equations always read left to right, even inside an Arabic answer */
+#ai .katex{direction:ltr;unicode-bidi:isolate}
+
+.lib{box-sizing:border-box;width:min(28rem,92vw);max-height:85dvh;padding:22px;border:1px solid var(--line);border-radius:22px;background:var(--panel);color:var(--text);font-family:var(--font);box-shadow:0 24px 60px #0008}
+.lib::backdrop{background:#05060acc;backdrop-filter:blur(3px)}
+.lib h3{margin:0;font-size:22px}
+.lib p{margin:6px 0;font-size:13px;color:var(--muted)}
+.lib p:empty{display:none}
+.lib-meter{height:6px;margin:8px 0;border-radius:9px;background:#8b6cf033;overflow:hidden}
+.lib-meter[hidden]{display:none}
+.lib-meter i{display:block;height:100%;background:linear-gradient(90deg,#a78bfa,#6d3fe0)}
+.lib-drop{position:relative;display:grid;gap:4px;margin:14px 0;padding:24px 14px;text-align:center;border:2px dashed #8b6cf0;border-radius:16px;background:#8b6cf014}
+.lib-drop:hover,.lib-drop:focus-within{background:#8b6cf030;border-style:solid}
+.lib-drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.lib-drop input:disabled{cursor:wait}
+.lib-drop:has(:disabled){opacity:.5}
+.lib-drop small{color:var(--muted)}
+.lib ul{margin:0;padding:0;list-style:none}
+.lib li{display:flex;align-items:center;gap:10px;margin:8px 0;padding:8px 8px 8px 14px;border-radius:12px;background:var(--panel2)}
+.lib li span{flex:1;min-width:0;overflow-wrap:anywhere}
+.lib li button{flex:none;min-height:32px;padding:0 12px;border:0;border-radius:99px;background:#e5566d26;color:var(--text)}
+.lib .lib-close{display:block;margin:14px 0 0;margin-inline-start:auto}
+
+#tnStack .tn-card.up{pointer-events:auto}
+#tnStack .up-bar{height:7px;margin-top:8px;border-radius:9px;background:#e9e6f4;overflow:hidden}
+#tnStack .up-bar i{display:block;width:0;height:100%;border-radius:9px;background:linear-gradient(90deg,#a78bfa,#6d3fe0);transition:width .3s}
+#tnStack .up.waiting .up-bar i{min-width:12%;animation:up-pulse 1s ease-in-out infinite alternate}
+#tnStack .up.ok .up-bar i{background:#2fbf71}
+#tnStack .up.bad .up-bar{display:none}
+#tnStack .up.bad small{color:#c62f48;white-space:pre-line;max-height:30vh;overflow:auto}
+#tnStack .up-num{flex:none;min-width:40px;text-align:end;font:700 14px var(--font);font-variant-numeric:tabular-nums}
+#tnStack .up-num:empty{display:none}
+#tnStack .up-x{flex:none;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:#f1f1f3;color:#0d0d10;font-size:18px;cursor:pointer}
+#tnStack .up-x[hidden]{display:none}
+@keyframes up-pulse{to{opacity:.45}}
+@media (prefers-reduced-motion:reduce){#tnStack .up.waiting .up-bar i{animation:none}}
+
+/* the AI screen uses the site theme (light or dark) */
+#ai .ow-moon,#ai .ow-drift{display:none}
+#ai .ai-msg.assistant{background:none;border:0;color:var(--text);max-width:100%;align-self:stretch}
+.nx-actions{display:flex;flex-wrap:wrap;gap:8px}
+.nx-out{display:grid;gap:10px}
+#ai .nx-actions button,.nx-panel button,.nx-pin{border:1px solid var(--line);border-radius:99px;background:var(--panel);color:var(--text);padding:8px 14px;font:500 13px var(--font);cursor:pointer}
+#ai .nx-actions .ico{border:0;padding:8px}
+.nx-panel{display:grid;gap:10px;padding:16px;border:1px solid var(--line);border-radius:16px}
+.nx-panel progress{width:100%;height:4px;accent-color:#8b6cf0}
+.nx-panel .face{min-height:150px;border-radius:14px;background:var(--panel2);font-size:17px;font-weight:700}
+.nx-panel .opt{text-align:start;border-radius:12px}
+#ai .nx-panel .opt{display:block}
+#ai .nx-panel .opt.sel{background:#8b6cf04d;border-color:#8b6cf0;box-shadow:0 0 0 1px #8b6cf0}
+#ai .nx-panel .nx-go:disabled{opacity:.45;cursor:default}
+#ai .nx-panel .opt.good{background:#2fbf7133;border-color:#2fbf71}
+#ai .nx-panel .opt.bad{background:#e5566d33;border-color:#e5566d}
+#ai .nx-panel .nx-go{background:#6d4bd1;color:#fff;margin:4px}
+.nx-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#ai .nx-panel .nx-pair button{margin:0;width:100%}
+.nx-pin{border-radius:12px;text-align:start}
+
+/* NightOwl AI fills the whole tab: no boxed window */
+body:has(#ai.active) .app-shell{padding-bottom:0}
+body:has(#ai.active) .main{display:flex;flex-direction:column;min-height:100dvh;max-width:none;padding:0}
+body:has(#ai.active) .topbar{flex:none;margin:0;padding-inline:clamp(18px,3vw,48px)}
+#ai.active{display:flex;flex-direction:column;flex:1;padding:0;border-radius:0}
+#ai .nx-box{width:100%;max-width:812px;margin:0 auto;padding:10px 16px 0}
+
+/* the AI tab is exactly one screen tall: the page never scrolls, only the chat does */
+@media (min-height:480px){
+  html:has(body:not(.on-landing) #ai.active),body:not(.on-landing):has(#ai.active){overflow:hidden}
+  body:not(.on-landing):has(#ai.active) .app-shell,body:not(.on-landing):has(#ai.active) .main{height:100dvh;min-height:0;overflow:hidden}
+}
+
+/* Think: only the moon lights up, not the whole button */
+#ai .nx-bar .nx-think{-webkit-tap-highlight-color:transparent}
+#ai .nx-bar .nx-think[aria-pressed=true]{background:none;color:var(--muted)}
+#ai .nx-think svg{transition:color .2s,fill .2s,filter .2s}
+#ai .nx-think[aria-pressed=true] svg{color:#bdf0ff;fill:currentColor;filter:drop-shadow(0 0 4px #7dd9ff) drop-shadow(0 0 10px #7dd9ff)}
+:root[data-theme=light] #ai .nx-think[aria-pressed=true] svg{color:#7c3aed;filter:drop-shadow(0 0 4px #a78bfa) drop-shadow(0 0 9px #a78bfa)}
+
+/* icon buttons under each answer */
+#ai .nx-actions button,.nx-pin{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.nx-actions svg,.nx-pin svg{flex:none}
+
+/* message list on the far right instead of the chat's scrollbar */
+#ai .ai-log{scrollbar-width:none}
+#ai .ai-log::-webkit-scrollbar{display:none}
+.nx-rail{position:absolute;right:2px;top:45%;transform:translateY(-50%);z-index:6;display:flex;flex-direction:column;max-height:min(266px,55%);overflow-y:auto;overscroll-behavior:contain;padding:8px 2px;border:1px solid transparent;border-radius:16px;scrollbar-width:none}
+.nx-rail[hidden]{display:none}
+.nx-rail button{flex:none;display:flex;align-items:center;justify-content:flex-end;height:25px;padding:0 6px;border:0;background:none;color:var(--muted);font:13px var(--font);cursor:pointer}
+.nx-rail span{max-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;opacity:0;text-align:right}
+.nx-rail i{flex:none;width:8px;height:2px;margin-left:4px;border-radius:2px;background:var(--muted);opacity:.55}
+.nx-rail .on{color:var(--purple)}
+.nx-rail .on i{width:12px;margin-left:0;background:var(--purple);opacity:1}
+.nx-rail.open,.nx-rail:has(:focus-visible){width:min(270px,75vw);background:var(--panel);border-color:var(--line);box-shadow:0 14px 40px #0006;scrollbar-width:thin}
+.nx-rail.open span,.nx-rail:has(:focus-visible) span{flex:1;min-width:0;max-width:none;margin-right:10px;opacity:1}
+@media (hover:hover){
+  .nx-rail:hover{width:min(270px,75vw);background:var(--panel);border-color:var(--line);box-shadow:0 14px 40px #0006;scrollbar-width:thin}
+  .nx-rail:hover span{flex:1;min-width:0;max-width:none;margin-right:10px;opacity:1}
+  .nx-rail button:hover{color:var(--text);font-weight:600}
+}
+@media (max-width:860px){#ai:has(.nx-rail:not([hidden])) .nx-box{padding-right:28px}}
+
+/* reading comfort and effects */
+#ai .ai-msg{font-size:15px;animation:nx-in .35s cubic-bezier(.2,.8,.2,1) both}
+#ai .ai-msg.assistant{line-height:1.75}
+#ai .ai-msg.user{background:linear-gradient(135deg,#8b6cf0,#6d3fe0);color:#fff;box-shadow:0 6px 18px #6d3fe040}
+#ai .ai-msg pre{margin:8px 0;padding:12px 14px;overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel2);text-align:left}
+#ai .ai-msg code{font:13px ui-monospace,Consolas,monospace}
+#ai .ai-msg.wait{background:linear-gradient(90deg,var(--muted) 35%,#c4b0ff 50%,var(--muted) 65%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:nx-shine 1.6s linear infinite}
+#ai .ai-msg.live::after{content:'';display:inline-block;width:8px;height:8px;margin-inline-start:6px;border-radius:50%;background:#a78bfa;box-shadow:0 0 10px #a78bfa;animation:nx-pulse .7s ease-in-out infinite alternate}
+#ai .nx-actions{animation:nx-in .4s .1s both}
+#ai .nx-actions button{transition:transform .15s,border-color .15s,box-shadow .15s}
+#ai .nx-actions button:hover{transform:translateY(-2px);border-color:#8b6cf0;box-shadow:0 6px 16px #8b6cf033}
+#ai .nx-actions button:active{transform:scale(.95)}
+#ai .nx-bar{transition:box-shadow .25s,border-color .25s}
+#ai .nx-bar:focus-within{border-color:#8b6cf0;box-shadow:0 0 0 4px #8b6cf026,0 10px 34px #6d3fe033}
+@keyframes nx-in{from{opacity:0;transform:translateY(10px)}}
+@keyframes nx-shine{from{background-position:100% 0}to{background-position:-60% 0}}
+@keyframes nx-pulse{to{opacity:.3;transform:scale(.7)}}
+@media (prefers-reduced-motion:reduce){#ai .ai-msg,#ai .nx-actions,#ai .ai-msg.live::after{animation:none}}
+
+/* quiz and flashcards buttons after use */
+#ai .nx-actions button:disabled{opacity:.35;cursor:default;pointer-events:none}
+
+/* slim message bar */
+#ai form.nx-bar{align-items:flex-end;gap:2px;padding:7px 8px;border-radius:18px;box-shadow:0 8px 24px #0000002e}
+#ai form.nx-bar:focus-within{border-color:#8b6cf099;box-shadow:0 8px 24px #0000002e,0 0 0 1px #8b6cf040}
+#ai form.nx-bar textarea{padding:9px 6px;font-size:15px;line-height:1.45}
+#ai form.nx-bar>button:not(.ow){height:40px;min-width:40px;border-radius:12px;transition:background .15s,color .15s,transform .15s}
+#ai form.nx-bar>button:not(.ow) svg{width:20px;height:20px;stroke-width:1.8}
+#ai form.nx-bar>.nx-think{font-size:13.5px}
+#ai form.nx-bar>.nx-send{width:40px}
+/* "talk" is a quiet icon; the button turns purple only for send and stop */
+#ai form.nx-bar>.nx-send[aria-label="Talk to NightOwl"]{background:none;color:var(--text)}
+#ai form.nx-bar>button:not(.ow):active{transform:scale(.94)}
+@media (hover:hover){
+  #ai form.nx-bar>.nx-icon:not(.on):hover,#ai form.nx-bar>.nx-think:hover,#ai form.nx-bar>.nx-send[aria-label="Talk to NightOwl"]:hover{background:#8b6cf024}
+}
+
+/* messages run down to the message bar and fade out as they slide behind it */
+#ai .nx-box .ai-log:not(.empty){margin-bottom:-82px;padding-top:44px;padding-bottom:82px;-webkit-mask-image:linear-gradient(transparent,#000 52px,#000 calc(100% - 76px),transparent);mask-image:linear-gradient(transparent,#000 52px,#000 calc(100% - 76px),transparent)}
+
+/* New chat sits in the top bar, only on the AI tab once a chat has started */
+.topbar #aiNew{display:none}
+body:has(#ai.active):not(:has(#aiLog.empty)) .topbar #aiNew{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 16px 0 13px;border:1px solid #8b6cf066;border-radius:12px;background:#8b6cf01f;color:var(--text);font:600 13px var(--font);transition:background .15s,border-color .15s}
+.topbar #aiNew:hover{background:#8b6cf040;border-color:#8b6cf0}
+.topbar #aiNew:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
+.topbar #aiNew svg{width:17px;height:17px;color:var(--purple)}
+@media (max-width:560px){body:has(#ai.active):not(:has(#aiLog.empty)) .topbar #aiNew{width:38px;justify-content:center;padding:0;font-size:0}}
+
+/* attached picture or PDF inside the message bar, and in the sent message */
+#ai form.nx-bar.has-file{flex-wrap:wrap}
+.nx-att{flex:0 0 100%;display:flex;align-items:flex-start;padding:4px 4px 6px}
+#ai .nx-att .nx-shot{width:80px;height:80px;object-fit:cover}
+.nx-shot{display:block;max-width:100%;border-radius:14px;background:#fff}
+#ai .ai-msg .nx-shot{max-height:220px}
+.nx-doc{display:block;max-width:240px;padding:12px 14px;border-radius:14px;background:#8b6cf033;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ai .ai-msg .nx-shot+*,#ai .ai-msg .nx-doc{margin-bottom:6px}
+.nx-att button{width:24px;height:24px;margin:-6px 0 0 -12px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--panel);color:var(--text);cursor:pointer;z-index:1}
