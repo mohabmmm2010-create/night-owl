@@ -1854,3 +1854,7 @@ body:has(#ai.active):not(:has(#aiLog.empty)) .topbar #aiNew{display:inline-flex;
 #ai #aiSearch[aria-pressed=true] .gs-mer{transform:scaleX(-1)}
 @media (prefers-reduced-motion:reduce){#ai #aiSearch .gs-spin,#ai #aiSearch .gs-mer{transition:none}}
 #ai .ai-msg.wait{white-space:pre-line}
+
+/* math direction and admin plan badges */
+.katex, .katex-error { direction: ltr; unicode-bidi: isolate; }
+.adm-badge.plan-none{color:var(--muted);border-color:var(--line)}.adm-badge.plan-pro{color:#4aa8ff;background:#4aa8ff1f;border-color:#4aa8ff66}.adm-badge.plan-proplus{color:#2fbf8f;background:#2fbf8f1f;border-color:#2fbf8f66}.adm-badge.plan-ultra{color:#f062c0;background:#f062c01f;border-color:#f062c066}
