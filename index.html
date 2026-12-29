@@ -17,10 +17,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=41" />
-  <link rel="stylesheet" href="owl-night.css?v=1">
-  <link rel="stylesheet" href="ai-study.css?v=21">
+  <link rel="stylesheet" href="styles.css?v=47" />
     <script>try{var t=localStorage.getItem("nightowl-theme")||"dark";var r=t==="system"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):t;document.documentElement.dataset.theme=r;document.querySelector("meta[name=theme-color]").content=r==="light"?"#f6f5fb":"#0b0d14"}catch(e){}</script>
+<style>.katex, .katex-error { direction: ltr; unicode-bidi: isolate; }</style>
+<style>.adm-badge.plan-none{color:var(--muted);border-color:var(--line)}.adm-badge.plan-pro{color:#4aa8ff;background:#4aa8ff1f;border-color:#4aa8ff66}.adm-badge.plan-proplus{color:#2fbf8f;background:#2fbf8f1f;border-color:#2fbf8f66}.adm-badge.plan-ultra{color:#f062c0;background:#f062c01f;border-color:#f062c066}</style>
 </head>
 <body>
   <noscript><p style="padding:24px;text-align:center">NightOwl needs JavaScript to run. Please enable it and reload.</p></noscript>
@@ -145,6 +145,7 @@
             <input type="file" id="aiFile" accept=".txt,.md,.csv,text/plain,.pdf,image/*" hidden>
             <button type="button" class="nx-icon" id="aiPlus" aria-label="Study tools" aria-expanded="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
             <textarea id="aiInput" rows="1" maxlength="3000" dir="auto" placeholder="Ask NightOwl" aria-label="Message NightOwl"></textarea>
+            <button type="button" class="nx-think" id="aiSearch" aria-pressed="false" aria-label="Search the web (Ultra)" title="Web search (Ultra)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="M15.9 15.9 21 21"/><g class="gs-spin"><path d="M3 10.5h15"/><ellipse class="gs-mer" cx="10.5" cy="10.5" rx="3.3" ry="7.5"/></g></svg><span>Search</span></button>
             <button type="button" class="nx-think" id="aiThink" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.800A9 9 0 1 1 11.200 3a7 7 0 0 0 9.800 9.800z"/></svg><span>Think</span></button>
             <button type="button" class="nx-icon" id="aiMic" aria-label="Dictate"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
             <button class="nx-send" id="aiSend" aria-label="Send"></button>
@@ -204,6 +205,7 @@
         <div class="lg-f"><input id="authEmail" type="email" placeholder=" " autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" /><label for="authEmail">Email</label></div>
         <div class="lg-f"><input id="authPassword" type="password" placeholder=" " autocomplete="current-password" /><label for="authPassword">Password</label></div>
         <div class="lg-x"><div><div class="lg-f"><input id="authConfirm" type="password" placeholder=" " autocomplete="new-password" /><label for="authConfirm">Confirm password</label></div></div></div>
+        <label class="lg-agree" id="lgAgreeWrap"><input type="checkbox" id="authAgree" /><span>I agree to the <button type="button" class="lg-doc-link" data-legal="tos">Terms of Service</button>, <button type="button" class="lg-doc-link" data-legal="privacy">Privacy Policy</button>, and <button type="button" class="lg-doc-link" data-legal="tou">Terms of Use</button>.</span></label>
         <button class="lg-submit" id="authSubmit" type="submit">Login</button>
         <p class="lg-error" id="authError" role="alert"></p>
         <div class="lg-or"><span>or continue with</span></div>
@@ -313,13 +315,13 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
-<script src="nightowl.js?v=all34"></script>
+<script src="nightowl.js?v=all54"></script>
 <!-- NightOwl: sign-up screen must not move on phones -->
 <style>
 html:has(#authOverlay:not([hidden])),html:has(#authOverlay:not([hidden])) body{overflow:hidden;overscroll-behavior:none}
 @media (max-width:899px) and (orientation:portrait) and (min-height:540px){
-  #authOverlay,#authOverlay .lg-card{touch-action:none}
-  #authOverlay .lg-card{overflow:hidden}
+  #authOverlay{touch-action:none}
+  #authOverlay .lg-card{touch-action:pan-y;overflow-y:auto;-webkit-overflow-scrolling:touch}
 }
 @media (max-width:899px) and (max-height:820px) and (orientation:portrait){
   .lg[data-mode=signup]{--top:60px}
@@ -340,8 +342,8 @@ html:has(#authOverlay:not([hidden])),html:has(#authOverlay:not([hidden])) body{o
   .lg[data-mode=signup] .lg-mark{width:clamp(40px,calc((100dvh - 476px) * .38),88px);height:clamp(40px,calc((100dvh - 476px) * .38),88px)}
 }
 @media (max-width:899px) and (orientation:portrait) and (min-height:821px){
-  .lg[data-mode=signup]{--top:clamp(128px,calc(100dvh - 610px),300px)}
-  .lg[data-mode=signup] .lg-mark{width:88px;height:88px}
+  .lg[data-mode=signup]{--top:clamp(96px,calc(100dvh - 650px),260px)}
+  .lg[data-mode=signup] .lg-mark{width:76px;height:76px}
 }
 </style>
 </body>
