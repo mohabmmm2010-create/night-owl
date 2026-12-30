@@ -2839,6 +2839,25 @@ updateTimer();
     };
     return f;
   }
+  // Adds focus minutes to anyone, today. Needs nightowl_add_time.sql; the database allows only the admin.
+  function timeForm(u) {
+    const f = make('form', 'adm-time'); f.hidden = true;
+    f.innerHTML = '<input class="auth-input" type="number" inputmode="numeric" min="1" max="240" step="1" aria-label="Minutes to add" placeholder="Minutes (1 to 240)" required>' +
+      [15, 30, 60].map(n => `<button type="button" class="adm-btn" data-min="${n}">${n} min</button>`).join('') + '<button class="adm-btn primary">Add</button>';
+    const input = f.querySelector('input'), save = f.querySelector('.primary');
+    f.querySelectorAll('[data-min]').forEach(b => b.onclick = () => { input.value = b.dataset.min; });
+    f.onsubmit = async e => {
+      e.preventDefault();
+      const mins = Number(input.value); save.disabled = true;
+      const { error } = await C().client.rpc('admin_add_time', { target: u.id, mins });
+      save.disabled = false;
+      if (error) return say(error.code === 'PGRST202' ? 'Run nightowl_add_time.sql in Supabase first.' : error.message);
+      input.value = ''; f.hidden = true;
+      say(`Added ${mins} min to ${u.name}`);
+      if (u.id === C().user?.id) C().syncSessions?.();
+    };
+    return f;
+  }
   function userRow(u) {
     const el = make('div', 'adm-user' + (expanded === u.id ? ' open' : '')), head = make('button', 'adm-head'), who = make('div', 'adm-who'), name = make('b', '', u.name);
     head.type = 'button'; head.setAttribute('aria-expanded', expanded === u.id);
@@ -2855,6 +2874,8 @@ updateTimer();
       el.classList.toggle('open', expanded === u.id); head.setAttribute('aria-expanded', expanded === u.id);
     };
     const acts = make('div', 'adm-acts'), pw = role === 'admin' && u.role !== 'admin' ? passwordForm(u) : null;
+    const time = role === 'admin' ? timeForm(u) : null;
+    if (time) { const b = make('button', 'adm-btn', 'Add time'); b.type = 'button'; b.onclick = () => { time.hidden = !time.hidden; if (!time.hidden) time.querySelector('input').focus(); }; acts.append(b); }
     if (role === 'admin' && u.role !== 'admin')
       acts.append(action(u.role === 'co' ? 'Remove co-admin' : 'Make co-admin', call('set_coadmin', { target: u.id, make: u.role !== 'co' }), { ask: `Change co-admin access for ${u.name}?` }));
     // only the admin can remove a plan; the database checks this too
@@ -2871,6 +2892,7 @@ updateTimer();
     const idBtn = make('button', 'adm-btn', 'Copy user ID'); idBtn.type = 'button'; idBtn.onclick = () => copy(u.id); acts.append(idBtn);
     const body = make('div', 'adm-body', null);
     body.append(acts.children.length ? acts : make('p', 'adm-hint', 'No actions available for this person.'));
+    if (time) body.append(time);
     if (pw) body.append(pw);
     el.append(head, body); return el;
   }

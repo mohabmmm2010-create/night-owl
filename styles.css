@@ -801,6 +801,7 @@ img.rs-brand{width:96px;height:auto;padding:0;background:none;border-radius:0}
 .adm-btn:hover{border-color:var(--purple)}.adm-btn.primary{background:var(--purple);color:#14101f;border-color:transparent}
 .adm-btn.danger{color:#e5546b}.adm-btn.armed{background:#e5546b;border-color:transparent;color:#fff}.adm-btn:disabled{opacity:.55;cursor:default}
 .adm-pw{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}.adm-pw .auth-input{flex:1;min-width:160px;margin:0;font-family:monospace}
+.adm-time{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}.adm-time .auth-input{flex:1;min-width:160px;margin:0}
 .adm-pw code{padding:6px 10px;border-radius:8px;background:var(--panel);font-size:14px;user-select:all}
 .adm-hint,.adm-empty{margin:0;color:var(--muted);font-size:12px}.adm-body .adm-hint{padding-top:10px}.adm-empty{padding:34px 0;text-align:center}
 .adm-count{margin:0;text-align:right;font-size:11px;color:var(--muted)}
